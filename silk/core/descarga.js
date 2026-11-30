@@ -3,7 +3,7 @@
    (La versión Silk no tiene pantalla de Ajustes: el uso es casual y guiado por un adulto.)
 
    Qué descarga ("juegos", ≈ 30 MB): shell Silk, core usado, módulos Silk, imágenes del menú,
-   JSON de Multimedia y del Memorama, imágenes/íconos/dorsos del Memorama, los 340 mp3 de
+   JSON de Multimedia y del Memorama, imágenes/íconos/dorsos del Memorama, los mp3 de
    nombres y las portadas de música y videos.
    Qué NO descarga: canciones (.mp3) y videos (.mp4). sw.js los guarda solos cuando se
    reproducen (cache-first), así que lo que se usa queda disponible sin conexión.
@@ -65,7 +65,7 @@ async function _recopilar(registry) {
     './data/media.json', './data/memorama-temas.json',
   ]);
 
-  // cache / buildCache de cada módulo (Memorama agrega sus JSON y los 340 mp3)
+  // cache / buildCache de cada módulo (Memorama agrega sus JSON y los mp3 de nombres, ambos idiomas)
   for (const mod of registry || []) {
     try {
       const lista = mod.buildCache ? await mod.buildCache() : (mod.cache || []);

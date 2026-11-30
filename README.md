@@ -128,20 +128,27 @@ silk/
 
 #### Uso con el control remoto de Fire TV
 
+Con la **app de `firetv-app/`** (recomendada) el control funciona así:
+
 | Botón | Acción |
 |---|---|
 | ◀ ▲ ▶ ▼ | Mover el foco (recuadro amarillo) |
 | OK | Seleccionar |
-| Atrás | Cerrar ventana → volver al menú (para salir de la app: botón Inicio del control) |
+| Atrás | Cerrar ventana → volver al menú → en el menú, salir de la app |
 | ⏯ | Pausar / reanudar música o video |
 | ⏪ ⏩ | Retroceder / adelantar 10 s |
+| ☰ | Abrir el diagnóstico (Atrás regresa) |
+
+En **Silk**, el control mueve una flecha de cursor y OK hace clic (las flechas no llegan a la página); el recuadro
+amarillo sigue a la flecha y la lista de Multimedia tiene botones ▲ ▼. Atrás regresa al menú; para salir se usa el
+botón Inicio del control.
 
 #### Interfaz mínima para TV
 
 - **Menú:** dos mosaicos grandes (Memorama y Multimedia), sin barra superior.
 - **Dentro de un módulo:** barra con *Inicio*, el nombre del módulo y como máximo una acción.
 - **Memorama:** 9 pares en cuadrícula de 6×3, temas en mosaicos grandes con la fila *Nombres en: Español · Inglés · Ambos*, el par encontrado se muestra en grande al centro. Una sola acción: *Cambiar tema*.
-- **Multimedia:** carátula y título grandes + cintillo de mosaicos; OK sobre lo que suena = pausa/reanuda.
+- **Multimedia:** lista vertical a la izquierda (con ▲ ▼) y el video o la carátula en grande a la derecha; elegir otra vez lo que suena = pausa/reanuda.
 
 **Sin internet:** la primera vez con wifi, la app descarga sola (≈ 30 MB) lo necesario para el Memorama; las canciones y los videos quedan guardados al reproducirlos.
 

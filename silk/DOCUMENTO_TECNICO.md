@@ -73,8 +73,8 @@ dotir2/
     │   └── descarga.js       ← descarga automática para uso sin internet
     ├── audio/
     │   ├── LEEME.txt         ← convención de nombres
-    │   ├── es/<id>.mp3       ← nombres en español   (170 de 170)
-    │   └── en/<id>.mp3       ← nombres en inglés    (170 de 170)
+    │   ├── es/<id>.mp3       ← nombres en español   (196 de 196)
+    │   └── en/<id>.mp3       ← nombres en inglés    (196 de 196)
     └── modules/
         ├── memorama/  module-silk.js · memorama-silk.js
         └── media/     module-silk.js · media-silk.js
@@ -252,7 +252,7 @@ Flujo: modal de temas → `_activarTema` (carga JSON, baraja, relee idiomas de `
   cintillo inferior de pares encontrados, animación de flotado de la intro, SVG por carta (el dorso es un fondo CSS por tema).
 - Corrige un error del original: `_mostrarIntro()` se llamaba dos veces e iniciaba la partida dos veces.
 
-`module-silk.js` define `buildCache()`: JSON del memorama + los 340 mp3 (`es` y `en` de los 170 ids); lo usa la
+`module-silk.js` define `buildCache()`: JSON del memorama + los 392 mp3 (`es` y `en` de los 196 ids); lo usa la
 descarga automática (§7.3).
 
 ### 7.2 Multimedia — `silk/modules/media/media-silk.js`
@@ -302,9 +302,9 @@ Sin pantalla de Ajustes, la descarga es **automática y silenciosa**:
 - **404 / 410** (el archivo no existe en el servidor, p. ej. el audio de una tarjeta nueva aún no grabado) **no
   impide** marcarla completa: reintentar no lo arregla. Si hubo 404, se vuelve a revisar **una vez al día** por si
   ya se subió el archivo.
-- **Qué** ("juegos", 582 archivos, ≈ 30 MB): shell Silk, `silk/core/*`, `core/` usado, módulos (vía
+- **Qué** ("juegos", 653 archivos con 196 tarjetas, ≈ 30 MB): shell Silk, `silk/core/*`, `core/` usado, módulos (vía
   `cache`/`buildCache`), imágenes del menú, `data/media.json` y JSON del memorama, imágenes/íconos/dorsos del
-  memorama, los 340 mp3 de nombres y las portadas de música y videos.
+  memorama, los 392 mp3 de nombres y las portadas de música y videos.
 - **Qué no**: canciones (.mp3, ≈ 47 MB) y videos (.mp4, ≈ 143 MB). `sw.js` los guarda solos cuando se reproducen
   (cache-first), así que lo que se usa queda disponible sin conexión y lo que no se usa no ocupa espacio.
 - **Cuidado de la eMMC**: 2 descargas en paralelo; lo ya cacheado no se reescribe; los `.mp3` los guarda el propio
@@ -320,7 +320,7 @@ Sin pantalla de Ajustes, la descarga es **automática y silenciosa**:
 
 ## 8. Audios del memorama
 
-- Convención: `silk/audio/<es|en>/<id>.mp3`, con el `id` de `data/memorama-*.json` (único entre temas; 170 en total).
+- Convención: `silk/audio/<es|en>/<id>.mp3`, con el `id` de `data/memorama-*.json` (único entre temas; 196 en total).
 - Guion de grabación: `tts_es.txt` / `tts_en.txt` (UTF-8 sin BOM, LF, una línea `id|texto` por tarjeta, ordenadas por id).
   Son locales (`.gitignore`): se generan con `node scripts/generar-tts.js --escribir`; sin `--escribir` solo revisa
   los datos y lista los audios que faltan en `silk/audio/es` y `silk/audio/en`.
@@ -382,13 +382,12 @@ Resultados (sin errores JS):
 | Atrás en el menú | muestra "Para salir usa el botón Inicio del control" y sigue en la app; `history.back()` también se intercepta |
 | Huecos del memorama (8 cartas encontradas; desde cada carta restante, las 4 direcciones) | 40 movimientos, 0 fallos |
 | Foco de carta | `outline: 6px solid rgb(255,214,10)`, `offset 4px`, `transform: scale(1.05)` |
-| Descarga automática | completa sola: 582/582 archivos, 340 mp3 del memorama, 0 canciones, 0 videos; no se repite al recargar |
+| Descarga automática | completa sola: 582/582 archivos, 340 mp3 del memorama, 0 canciones, 0 videos; no se repite al recargar (cuando había 170 tarjetas; hoy la lista es de 653 archivos) |
 | Cuota llena simulada | probada sobre el código de Ajustes (paso 9): se deshicieron todas las escrituras de la corrida, incluidas las del SW; quedaron 0. `descarga.js` copia esa rutina, **no se re-probó** con cuota llena tras la mudanza |
 | Diagnóstico "No se oye" | guarda `dotir2-silk-visualizador=off`; al abrir Dótir, `DOTIR_SIN_WEBAUDIO = true`, `analyser = null`, la canción suena y las barras simuladas se dibujan |
 | `diagnostico.html` | carga y llena las 10 secciones, incluido el estado de la descarga automática |
 
-No verificado: reproducción real de audio/video en el Fire TV, botón Atrás físico, cursor virtual de Silk,
-cuota real y Wake Lock en el dispositivo → para eso es `diagnostico.html` (§12.1).
+Pruebas en el Fire TV Stick real: en Silk con `diagnostico.html` (§12.1) y con la app Android vía `adb` (§16.1).
 
 ### Capturas (`silk_pre/`, solo en la copia local; no se publican)
 | Archivo | Pantalla |
@@ -449,10 +448,12 @@ Si se necesitara navegación real con D-pad (sin flecha), la vía es envolver el
 `WebView` (§16), donde las teclas sí llegan a la página y `tv.js` ya las maneja.
 
 ### 12.2 Riesgos y pendientes
-1. **Cursor virtual de Silk (Fire TV)**: **confirmado** en el Stick (§12.1). La app se usa con la flecha de Silk y
-   clic; el D-pad de `tv.js` solo aplica si las teclas llegan (otro navegador o un `WebView`).
+1. **Cursor virtual de Silk (Fire TV)**: **confirmado** en el Stick (§12.1). En Silk, Dótir se usa con la flecha y
+   clic. **Resuelto con la app Android** (`firetv-app/`, §16.1): ahí las teclas sí llegan y el D-pad de `tv.js` funciona
+   (verificado en el dispositivo). Uso recomendado en Fire TV: la app.
 2. **Salir**: Atrás no sale; se sale con el botón Inicio del control.
-3. **Audios**: completos en ambos idiomas, pero su reproducción no se ha escuchado en un Fire TV.
+3. **Audios del memorama**: completos en ambos idiomas; en el Stick se comprobó la reproducción de un mp3
+   (`diagnostico.html`, sección 4) y de video en la app, pero no se escuchó una partida completa.
 4. **Acoplamientos**: nombre de caché `dotir2-v4` en `descarga.js` (debe seguir a `sw.js`); la regla "el SW guarda
    .mp3/.mp4" (si cambia `sw.js`, revisar `_loGuardaElSW`); `VERSION` en `descarga.js` al cambiar contenido.
 5. **Escrituras por reproducción**: `sw.js` (compartido, sin cambios) guarda en caché cada mp3/mp4 que se
@@ -494,6 +495,7 @@ Si se necesitara navegación real con D-pad (sin flecha), la vía es envolver el
 | 10 | **Sin Ajustes ni PIN**: se elimina `silk/modules/ajustes/`; idioma en el modal de temas; descarga automática (`silk/core/descarga.js`) solo de app + memoramas; visualizador desde `diagnostico.html`; menú de dos mosaicos |
 | 11 | Diagnóstico en el Stick real (§12.1): Silk en **modo cursor**. Multimedia en **dos columnas** (lista vertical a la izquierda con ▲ ▼, video grande a la derecha); el foco sigue al cursor; `tabindex="-1"` excluye controles solo-cursor del D-pad; descarga: 404 no fuerza reintentos y se informan los archivos con problema; `tts_*` regenerados (196) y `tts_*_faltantes.txt` (26) |
 | 12 | `firetv-app/`: app Android (WebView) para instalación lateral con D-pad real, banner e íconos; pausa de medios al ocultarse la página |
+| 13 | Audios de las 26 tarjetas nuevas (196/196 por idioma) y `VERSION = 'juegos-2'`; `.gitignore` deja fuera `silk_pre/`, `tts_*.txt`, salidas de compilación, `.apk` y claves (se quitaron del índice con `git rm --cached`); `scripts/generar-tts.js`; herramientas de compilación por línea de comandos; app compilada, instalada con `adb` y probada en el Fire TV Stick (§16.1) |
 
 ---
 
@@ -504,7 +506,7 @@ Si se necesitara navegación real con D-pad (sin flecha), la vía es envolver el
 | §1.1 Foco de cartas casi invisible | ✅ Contorno 6 px por fuera + halo + `scale(1.05)` | §5.2 |
 | §1.2 Huecos de cartas encontradas | ✅ Verificado: 40 movimientos en las 4 direcciones, 0 fallos | §11 |
 | §1.3 Multimedia | Sin cambios (según la observación) | — |
-| §2.1 Cursor virtual | ⚠️ Confirmado en el Stick: flechas y OK no llegan. Se adaptó la app al cursor (foco que sigue al cursor, ▲ ▼ en listas, todo con clic) | §6.3, §12.1 |
+| §2.1 Cursor virtual | ✅ Confirmado en Silk (flechas y OK no llegan): Dótir se adaptó al cursor (foco que sigue al cursor, ▲ ▼ en listas, todo con clic). Para D-pad real: app Android `firetv-app/`, verificada en el Stick | §6.3, §12.1, §16.1 |
 | §2.2 Almacenamiento | ✅ Separado: lo necesario (≈ 30 MB) se descarga solo; música y videos solo al reproducirse. Reversión ante falta de espacio, una escritura por archivo. Espacio y estado visibles en el diagnóstico | §7.3 |
 | §2.3 Visualizador | ✅ Barras simuladas si no hay analizador o da ceros; aviso si el `AudioContext` no arranca; apagado/encendido desde el diagnóstico | §5.1, §7.2 |
 | §2.4 Protector de pantalla | ✅ Wake Lock disponible y concedido en el Stick | §12.1 |
@@ -531,7 +533,8 @@ En el Fire TV:
 5. Abrir `…/silk/diagnostico.html` y revisar §12.1.
 
 Silk en Fire TV funciona como navegador: no instala la PWA como app con ícono en la pantalla de inicio
-(el manifiesto se mantiene por si algún día lo hace).
+(el manifiesto se mantiene por si algún día lo hace), y el control mueve una flecha (§12.1).
+**Para el uso diario en el Fire TV se recomienda la app Android** (§16.1): ícono propio, pantalla completa y D-pad real.
 
 ### 16.1 App Android para instalación lateral — `firetv-app/`
 
@@ -555,12 +558,26 @@ Para tener ícono en la pantalla de inicio **y navegación real con el D-pad** (
   opciones de desarrollador del Fire TV; `adb connect <IP>:5555` + `adb install -r …apk`, o la app *Downloader*).
 - **Firma**: clave de depuración de Android Studio; para actualizar hay que usar la misma (misma PC o respaldo
   de `%USERPROFILE%\.android\debug.keystore`) y subir `versionCode`.
-- **Pendiente de verificar en el dispositivo**: versión de Chromium del WebView del Fire TV (debe ser ≥ 85) y que
-  las teclas lleguen; ambas cosas se ven abriendo el diagnóstico con ☰ dentro de la app.
 - **Compilado** en la PC de desarrollo por línea de comandos (JDK 17 en `%LOCALAPPDATA%\Programs\jdk-17`, SDK en
   `%LOCALAPPDATA%\Android\Sdk`, `gradlew.bat assembleDebug`, 41 s): `app-debug.apk` de 139 KB, `mx.dotir.tv` 1.0,
   minSdk 22 / target 34, `leanback-launchable` con banner, firmado con la clave de depuración
-  (`%USERPROFILE%\.android\debug.keystore`, respaldarla para poder actualizar). Aún no probado en el dispositivo.
+  (`%USERPROFILE%\.android\debug.keystore`, respaldarla para poder actualizar).
+- **Instalado y probado en el Fire TV Stick** (29-nov-2026) con `adb connect 192.168.1.69:5555` + `adb install -r`,
+  enviando teclas con `adb shell input keyevent` y capturando con `screencap`:
+
+  | Prueba | Resultado |
+  |---|---|
+  | WebView del sistema | Amazon WebView 138 (`…7204.244`), UA con `wv` y `DotirTV/1.0`; compatible |
+  | Pantalla | 960×540 px CSS, sin barra de navegador |
+  | D-pad | flechas y OK llegan como teclas: → mueve el recuadro a Multimedia, OK la abre, ↓ recorre la lista |
+  | ⏯ ⏪ ⏩ | llegan a la página como teclas (diagnóstico en la app) |
+  | Video | OK lo reproduce; el sistema reporta el reproductor de la app en `started` (`dumpsys audio`). `screencap` muestra negro el escenario porque el video va en una capa de hardware |
+  | Atrás | 1.º: de Multimedia al menú; 2.º (en el menú): cierra la app y vuelve al inicio del Fire TV |
+  | Inicio | el reproductor pasa a `stopped` (pausa al ocultarse) |
+  | ☰ | abre `diagnostico.html`; Atrás regresa a Dótir |
+
+  Pendiente de confirmar a simple vista: que ⏯ pause el video (la tecla llega, pero `dumpsys audio` no es
+  concluyente porque la pista de audio de Chromium puede seguir "started" en pausa).
 
 ### 16.2 Amazon Appstore
 No se publicará. Si algún día se quisiera, el mismo `.apk` (firmado con una clave de publicación) es la base;

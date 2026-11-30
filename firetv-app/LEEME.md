@@ -1,6 +1,8 @@
 # Dótir para Fire TV (app Android, instalación lateral)
 
 App mínima que abre `https://carloschee.github.io/dotir2/silk/` a pantalla completa dentro de un `WebView`.
+Probada en un Fire TV Stick 3ª gen. (Fire OS 7, Amazon WebView 138): D-pad, OK, ⏯ ⏪ ⏩, Atrás y video funcionan
+(detalle en `silk/DOCUMENTO_TECNICO.md` §16.1).
 No contiene el juego: **carga el sitio**. Cualquier cambio que publiques en GitHub Pages aparece en la app
 sin reinstalarla. Solo hay que recompilar si cambias este proyecto (URL, ícono, nombre, comportamiento de teclas).
 
