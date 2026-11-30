@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dótir · Diagnóstico Silk</title>
+<!--
+  Página de diagnóstico para Fire TV / Silk.
+  - Un solo archivo, sin dependencias, sin <base>, sin ?. ni ??= (debe cargar en Silk antiguo).
+  - Rutas relativas a /silk/: los recursos de la raíz se piden con ../
+  - Se navega con ▲ ▼ (secciones y botones) y OK. Todas las teclas se registran.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0b0618; color: #f3f0ff; font-family: system-ui, sans-serif; }
+  body { padding: 24px 40px 80px; font-size: 22px; line-height: 1.35; }
+  h1 { font-size: 34px; margin-bottom: 6px; }
+  .sub { color: #a99cc8; font-size: 18px; margin-bottom: 20px; }
+  section { background: #1a1033; border: 2px solid #2d2152; border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; }
+  section:focus, button:focus { outline: 5px solid #FFD60A; outline-offset: 3px; }
+  h2 { font-size: 24px; margin-bottom: 10px; color: #c4b5fd; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 4px 10px 4px 0; vertical-align: top; }
+  td:first-child { color: #a99cc8; white-space: nowrap; width: 1%; }
+  .ok { color: #4ade80; font-weight: 700; }
+  .mal { color: #f87171; font-weight: 700; }
+  .med { color: #facc15; font-weight: 700; }
+  .teclas { display: flex; flex-wrap: wrap; }
+  .tecla { margin: 0 10px 10px 0; padding: 8px 16px; border-radius: 12px; background: #2d2152; font-weight: 700; }
+  .tecla.si { background: #14532d; color: #bbf7d0; }
+  #registro { font-family: monospace; font-size: 17px; max-height: 260px; overflow: hidden; background: #000; border-radius: 10px; padding: 10px; white-space: pre; }
+  button { font: inherit; font-weight: 700; color: #fff; background: #7C3AED; border: none; border-radius: 12px; padding: 10px 22px; margin: 6px 10px 6px 0; }
+  button.sec { background: #3b2d63; }
+  #resumen { width: 100%; height: 360px; font-family: monospace; font-size: 16px; background: #000; color: #d1fae5; border: 2px solid #2d2152; border-radius: 10px; padding: 10px; }
+  .nota { color: #a99cc8; font-size: 18px; margin-top: 6px; }
+  video { width: 320px; height: 180px; background: #000; border-radius: 10px; margin-top: 8px; display: none; }
+</style>
+</head>
+<body>
+<h1>Dótir · Diagnóstico Silk / Fire TV</h1>
+<p class="sub">▲ ▼ para moverte · OK para usar un botón · presiona también las teclas de la sección 2</p>
+
+<section tabindex="0" id="s-entorno">
+  <h2>1. Entorno</h2>
+  <table id="t-entorno"></table>
+</section>
+
+<section tabindex="0" id="s-teclas">
+  <h2>2. Teclas del control</h2>
+  <p>Presiona: flechas, OK, Atrás, ☰ Menú, ⏯, ⏪, ⏩. Cada una se marca al llegar.</p>
+  <div class="teclas" id="teclas"></div>
+  <div id="registro"></div>
+</section>
+
+<section tabindex="0" id="s-cursor">
+  <h2>3. Cursor virtual de Silk</h2>
+  <table id="t-cursor"></table>
+  <p class="nota">Si aparece una flecha de ratón y las flechas la mueven (contador de puntero sube y el de teclas no), Silk está en modo cursor: presiona ☰ para alternar.</p>
+</section>
+
+<section tabindex="0" id="s-audio">
+  <h2>4. Audio (mp3 del memorama)</h2>
+  <button id="b-audio">Reproducir audio</button>
+  <table id="t-audio"></table>
+</section>
+
+<section tabindex="0" id="s-video">
+  <h2>5. Video</h2>
+  <button id="b-video">Reproducir video</button>
+  <table id="t-video"></table>
+  <video id="v" playsinline muted></video>
+</section>
+
+<section tabindex="0" id="s-webaudio">
+  <h2>6. Web Audio (visualizador de Multimedia)</h2>
+  <button id="b-wa">Probar analizador</button>
+  <button id="b-wa-si" class="sec">Sí se oye</button>
+  <button id="b-wa-no" class="sec">No se oye</button>
+  <p class="nota">Tu respuesta configura Dótir: "No se oye" apaga el visualizador de Multimedia (la música suena sin Web Audio); "Sí se oye" lo vuelve a encender.</p>
+  <table id="t-wa"></table>
+</section>
+
+<section tabindex="0" id="s-alm">
+  <h2>7. Almacenamiento y service worker</h2>
+  <table id="t-alm"></table>
+</section>
+
+<section tabindex="0" id="s-wake">
+  <h2>8. Wake Lock (evitar protector de pantalla)</h2>
+  <button id="b-wake">Pedir Wake Lock</button>
+  <table id="t-wake"></table>
+</section>
+
+<section tabindex="0" id="s-func">
+  <h2>9. Funciones CSS / JS</h2>
+  <table id="t-func"></table>
+</section>
+
+<section tabindex="0" id="s-res">
+  <h2>10. Resultados</h2>
+  <button id="b-copiar">Copiar resultados</button>
+  <button id="b-actualizar" class="sec">Actualizar texto</button>
+  <p class="nota">Si copiar no funciona, toma una foto de este recuadro con el celular.</p>
+  <textarea id="resumen" readonly></textarea>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var R = {};          // resultados por clave, para el resumen
+  var T0 = Date.now();
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  var filas = {};      // tabla + clave -> <tr> (no se derivan ids del texto: "?." y "??=" chocaban)
+  function fila(tabla, clave, valor, clase) {
+    var t = $(tabla), k = tabla + '|' + clave;
+    var tr = filas[k];
+    if (!tr) { tr = document.createElement('tr'); filas[k] = tr; t.appendChild(tr); }
+    tr.innerHTML = '<td>' + esc(clave) + '</td><td class="' + (clase || '') + '">' + esc(valor) + '</td>';
+    R[tabla.replace('t-', '') + ' · ' + clave] = valor;
+    actualizarResumen();
+  }
+  function si(b) { return b ? 'sí' : 'no'; }
+  function cls(b) { return b ? 'ok' : 'mal'; }
+
+  // ---------- 1. Entorno ----------
+  var ua = navigator.userAgent;
+  var mCh = /Chrom(?:e|ium)\/(\d+)[\d.]*/.exec(ua);
+  var verCh = mCh ? parseInt(mCh[1], 10) : 0;
+  var mSilk = /Silk\/([\d.]+)/.exec(ua);
+  fila('t-entorno', 'User-Agent', ua);
+  fila('t-entorno', 'Chromium', verCh ? String(verCh) + (verCh >= 85 ? ' (≥ 85: compatible)' : ' (< 85: Dótir no cargará)') : 'no detectado', verCh >= 85 ? 'ok' : 'mal');
+  fila('t-entorno', 'Silk', mSilk ? mSilk[1] : 'no detectado');
+  fila('t-entorno', 'Ventana', window.innerWidth + ' × ' + window.innerHeight + ' px CSS');
+  fila('t-entorno', 'devicePixelRatio', String(window.devicePixelRatio));
+  fila('t-entorno', 'Pantalla', screen.width + ' × ' + screen.height);
+
+  // ---------- 2. Teclas ----------
+  var ESPERADAS = [
+    ['arriba', 'Arriba'], ['abajo', 'Abajo'], ['izq', 'Izquierda'], ['der', 'Derecha'],
+    ['ok', 'OK'], ['atras', 'Atrás'], ['menu', '☰ Menú'],
+    ['playpause', '⏯'], ['rew', '⏪'], ['ff', '⏩']
+  ];
+  var vistas = {};
+  (function () {
+    var c = $('teclas');
+    for (var i = 0; i < ESPERADAS.length; i++) {
+      var s = document.createElement('span');
+      s.className = 'tecla'; s.id = 'k-' + ESPERADAS[i][0]; s.textContent = ESPERADAS[i][1];
+      c.appendChild(s);
+    }
+  })();
+  function clasificar(e) {
+    var k = e.key, c = e.keyCode;
+    if (k === 'ArrowUp' || k === 'Up' || c === 38) return 'arriba';
+    if (k === 'ArrowDown' || k === 'Down' || c === 40) return 'abajo';
+    if (k === 'ArrowLeft' || k === 'Left' || c === 37) return 'izq';
+    if (k === 'ArrowRight' || k === 'Right' || c === 39) return 'der';
+    if (k === 'Enter' || c === 13 || c === 23) return 'ok';
+    if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack' || k === 'Backspace' || c === 27 || c === 4 || c === 8 || c === 166) return 'atras';
+    if (k === 'ContextMenu' || k === 'Menu' || c === 93 || (c === 82 && (!k || k.length !== 1))) return 'menu';
+    if (k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause' || c === 179 || c === 415 || c === 19) return 'playpause';
+    if (k === 'MediaRewind' || k === 'MediaTrackPrevious' || c === 227 || c === 412 || c === 177) return 'rew';
+    if (k === 'MediaFastForward' || k === 'MediaTrackNext' || c === 228 || c === 417 || c === 176) return 'ff';
+    return null;
+  }
+  var lineas = [];
+  function registrar(txt) {
+    lineas.unshift(((Date.now() - T0) / 1000).toFixed(2) + 's  ' + txt);
+    if (lineas.length > 12) lineas.length = 12;
+    $('registro').textContent = lineas.join('\n');
+  }
+  function marcar(id, origen) {
+    if (!id) return;
+    if (!vistas[id]) { vistas[id] = origen; var el = $('k-' + id); if (el) el.className = 'tecla si'; }
+    var faltan = [];
+    for (var i = 0; i < ESPERADAS.length; i++) if (!vistas[ESPERADAS[i][0]]) faltan.push(ESPERADAS[i][1]);
+    R['teclas · recibidas'] = Object.keys(vistas).map(function (k) { return k + '(' + vistas[k] + ')'; }).join(', ') || '-';
+    R['teclas · faltan'] = faltan.join(', ') || 'ninguna';
+    actualizarResumen();
+  }
+  var cuenta = { keydown: 0, pointer: 0 };
+  function onKey(e) {
+    var id = clasificar(e);
+    registrar(e.type + '  key=' + JSON.stringify(e.key) + '  code=' + JSON.stringify(e.code) + '  keyCode=' + e.keyCode + (id ? '  → ' + id : ''));
+    if (e.type === 'keydown') {
+      cuenta.keydown++;
+      fila('t-cursor', 'keydown recibidos', String(cuenta.keydown));
+      marcar(id, 'tecla');
+      // navegación simple entre secciones y botones
+      if (id === 'arriba' || id === 'abajo') { e.preventDefault(); mover(id === 'abajo' ? 1 : -1); }
+      if (id === 'atras' || id === 'izq' || id === 'der' || id === 'menu' || id === 'playpause' || id === 'rew' || id === 'ff') e.preventDefault();
+    }
+  }
+  document.addEventListener('keydown', onKey, true);
+  document.addEventListener('keyup', onKey, true);
+
+  // Botón Atrás físico como navegación del historial
+  try { history.pushState({ diag: 1 }, ''); } catch (e) {}
+  window.addEventListener('popstate', function () {
+    registrar('popstate (botón Atrás vía historial)');
+    marcar('atras', 'popstate');
+    R['teclas · Atrás por popstate'] = 'sí';
+    try { history.pushState({ diag: 1 }, ''); } catch (e) {}
+  });
+
+  // ---------- 3. Cursor virtual ----------
+  fila('t-cursor', 'keydown recibidos', '0');
+  fila('t-cursor', 'movimientos de puntero', '0');
+  function onPuntero() {
+    cuenta.pointer++;
+    if (cuenta.pointer % 5 === 1) fila('t-cursor', 'movimientos de puntero', String(cuenta.pointer));
+  }
+  document.addEventListener('mousemove', onPuntero, true);
+  document.addEventListener('pointermove', onPuntero, true);
+
+  // Navegación ▲▼ por secciones y botones en orden del documento
+  function enfocables() {
+    return Array.prototype.slice.call(document.querySelectorAll('section, button'));
+  }
+  function mover(d) {
+    var l = enfocables(), i = l.indexOf(document.activeElement);
+    var j = Math.max(0, Math.min(l.length - 1, i + d));
+    l[j].focus();
+    try { l[j].scrollIntoView({ block: 'center' }); } catch (e) { l[j].scrollIntoView(); }
+  }
+
+  // ---------- 4. Audio ----------
+  $('b-audio').addEventListener('click', function () {
+    var a = new Audio('audio/es/101.mp3');
+    fila('t-audio', 'archivo', 'silk/audio/es/101.mp3');
+    fila('t-audio', 'play()', 'intentando...', 'med');
+    a.addEventListener('ended', function () { fila('t-audio', 'terminó', 'sí', 'ok'); });
+    a.addEventListener('error', function () { fila('t-audio', 'error de carga', 'código ' + (a.error ? a.error.code : '?'), 'mal'); });
+    var p = a.play();
+    if (p && p.then) p.then(function () { fila('t-audio', 'play()', 'ok', 'ok'); }, function (e) { fila('t-audio', 'play()', 'falló: ' + (e && e.name) + ' ' + (e && e.message), 'mal'); });
+    else fila('t-audio', 'play()', 'sin promesa (navegador antiguo)', 'med');
+  });
+
+  // ---------- 5. Video ----------
+  (function () {
+    var v = document.createElement('video');
+    var tipos = [
+      ['H.264 (avc1.42E01E)', 'video/mp4; codecs="avc1.42E01E"'],
+      ['H.264 Main (avc1.4D401E)', 'video/mp4; codecs="avc1.4D401E"'],
+      ['HEVC (hvc1)', 'video/mp4; codecs="hvc1.1.6.L93.B0"'],
+      ['VP9', 'video/webm; codecs="vp9"']
+    ];
+    for (var i = 0; i < tipos.length; i++) {
+      var r = v.canPlayType(tipos[i][1]);
+      fila('t-video', 'canPlayType ' + tipos[i][0], r || '(vacío = no)', r ? 'ok' : 'mal');
+    }
+  })();
+  $('b-video').addEventListener('click', function () {
+    var v = $('v');
+    v.style.display = 'block';
+    v.src = '../assets/videos/f.mp4';
+    fila('t-video', 'archivo', 'assets/videos/f.mp4 (H.264 Main 640×360)');
+    v.addEventListener('playing', function () { fila('t-video', 'reproduciendo', 'sí', 'ok'); }, { once: true });
+    v.addEventListener('error', function () { fila('t-video', 'error', 'código ' + (v.error ? v.error.code : '?'), 'mal'); }, { once: true });
+    var p = v.play();
+    if (p && p.then) p.then(function () { fila('t-video', 'play()', 'ok', 'ok'); }, function (e) { fila('t-video', 'play()', 'falló: ' + (e && e.name), 'mal'); });
+  });
+
+  // ---------- 6. Web Audio ----------
+  $('b-wa').addEventListener('click', function () {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { fila('t-wa', 'AudioContext', 'no existe', 'mal'); return; }
+    var a = new Audio('audio/es/102.mp3');
+    a.crossOrigin = 'anonymous';
+    a.loop = true;
+    var ctx, an, datos, maximo = 0, muestras = 0;
+    try {
+      ctx = new Ctx();
+      var src = ctx.createMediaElementSource(a);
+      an = ctx.createAnalyser(); an.fftSize = 256;
+      src.connect(an); an.connect(ctx.destination);
+      datos = new Uint8Array(an.frequencyBinCount);
+    } catch (e) { fila('t-wa', 'createMediaElementSource', 'falló: ' + e.message, 'mal'); return; }
+    fila('t-wa', 'estado inicial del contexto', ctx.state, ctx.state === 'running' ? 'ok' : 'med');
+    if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    var p = a.play();
+    if (p && p.catch) p.catch(function (e) { fila('t-wa', 'play()', 'falló: ' + e.name, 'mal'); });
+    fila('t-wa', 'midiendo', '3 s... (¿se oye la palabra repetida?)', 'med');
+    var fin = Date.now() + 3000;
+    (function medir() {
+      an.getByteFrequencyData(datos);
+      for (var i = 0; i < datos.length; i++) if (datos[i] > maximo) maximo = datos[i];
+      muestras++;
+      if (Date.now() < fin) { setTimeout(medir, 50); return; }
+      a.pause();
+      fila('t-wa', 'estado del contexto', ctx.state, ctx.state === 'running' ? 'ok' : 'mal');
+      fila('t-wa', 'analizador con datos', maximo > 0 ? 'sí (máx ' + maximo + ')' : 'no (todo en cero)', cls(maximo > 0));
+      fila('t-wa', 'midiendo', 'listo (' + muestras + ' muestras). Responde "Sí se oye" o "No se oye".', '');
+    })();
+  });
+  // La respuesta configura Dótir (mismo origen → mismo localStorage): no hay pantalla de Ajustes.
+  function fijarVisualizador(valor) {
+    try { localStorage.setItem('dotir2-silk-visualizador', valor); return true; } catch (e) { return false; }
+  }
+  $('b-wa-si').addEventListener('click', function () {
+    var ok = fijarVisualizador('on');
+    fila('t-wa', '¿se oyó con Web Audio?', 'sí → visualizador ENCENDIDO en Dótir' + (ok ? '' : ' (no se pudo guardar)'), 'ok');
+  });
+  $('b-wa-no').addEventListener('click', function () {
+    var ok = fijarVisualizador('off');
+    fila('t-wa', '¿se oyó con Web Audio?', 'NO → visualizador APAGADO en Dótir (música sin Web Audio)' + (ok ? '' : ' (no se pudo guardar)'), 'mal');
+  });
+  (function () {
+    var v = null; try { v = localStorage.getItem('dotir2-silk-visualizador'); } catch (e) {}
+    fila('t-wa', 'visualizador en Dótir (actual)', v === 'off' ? 'apagado' : 'encendido');
+  })();
+
+  // ---------- 7. Almacenamiento ----------
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(function (e) {
+      fila('t-alm', 'uso / cuota', mb(e.usage || 0) + ' de ' + mb(e.quota || 0), 'ok');
+      fila('t-alm', 'libre en cuota', mb((e.quota || 0) - (e.usage || 0)));
+    }, function (err) { fila('t-alm', 'storage.estimate', 'falló: ' + err, 'mal'); });
+  } else fila('t-alm', 'storage.estimate', 'no existe', 'mal');
+  if (navigator.storage && navigator.storage.persisted) {
+    navigator.storage.persisted().then(function (p) { fila('t-alm', 'almacenamiento persistente', si(p), p ? 'ok' : 'med'); });
+  }
+  fila('t-alm', 'Cache API', si('caches' in window), cls('caches' in window));
+  (function () {
+    var d = null; try { d = JSON.parse(localStorage.getItem('dotir2-silk-descarga') || 'null'); } catch (e) {}
+    if (!d) { fila('t-alm', 'descarga automática (app + memoramas)', 'aún no se ha hecho (abre Dótir con wifi y espera ~1 min)', 'med'); return; }
+    var txt = (d.completa ? 'completa' : d.sinEspacio ? 'sin espacio (se deshizo)' : 'incompleta, se reintenta') +
+      ' · ' + d.ok + ' de ' + d.total + ' archivos · ' + new Date(d.fecha).toLocaleString() + ' · ' + d.version;
+    fila('t-alm', 'descarga automática (app + memoramas)', txt, d.completa ? 'ok' : 'mal');
+  })();
+  try { localStorage.setItem('__diag', '1'); localStorage.removeItem('__diag'); fila('t-alm', 'localStorage', 'sí', 'ok'); }
+  catch (e) { fila('t-alm', 'localStorage', 'falló: ' + e.name, 'mal'); }
+  if ('serviceWorker' in navigator) {
+    fila('t-alm', 'service worker: API', 'sí', 'ok');
+    fila('t-alm', 'controla esta página', si(!!navigator.serviceWorker.controller), navigator.serviceWorker.controller ? 'ok' : 'med');
+    navigator.serviceWorker.getRegistration('../').then(function (r) {
+      fila('t-alm', 'registrado (alcance raíz)', r ? 'sí: ' + r.scope : 'no (abre Dótir una vez primero)', r ? 'ok' : 'med');
+    });
+  } else fila('t-alm', 'service worker: API', 'no', 'mal');
+
+  // ---------- 8. Wake Lock ----------
+  fila('t-wake', "'wakeLock' in navigator", si('wakeLock' in navigator), cls('wakeLock' in navigator));
+  $('b-wake').addEventListener('click', function () {
+    if (!('wakeLock' in navigator)) { fila('t-wake', 'request', 'no disponible (Dótir usará el video silencioso de respaldo)', 'med'); return; }
+    navigator.wakeLock.request('screen').then(function (l) {
+      fila('t-wake', 'request', 'concedido (' + l.type + ')', 'ok');
+      l.addEventListener('release', function () { fila('t-wake', 'liberado', 'sí, a los ' + ((Date.now() - T0) / 1000).toFixed(0) + ' s'); });
+    }, function (e) { fila('t-wake', 'request', 'rechazado: ' + e.name + ' ' + e.message, 'mal'); });
+  });
+
+  // ---------- 9. Funciones ----------
+  function soporta(p, v) { return !!(window.CSS && CSS.supports && CSS.supports(p, v)); }
+  var flexGap = (function () {
+    var d = document.createElement('div');
+    d.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+    d.appendChild(document.createElement('div')); d.appendChild(document.createElement('div'));
+    document.body.appendChild(d); var ok = d.scrollHeight === 1; d.parentNode.removeChild(d); return ok;
+  })();
+  function sintaxis(src) { try { new Function(src); return true; } catch (e) { return false; } }
+  fila('t-func', 'gap en flexbox', si(flexGap), cls(flexGap));
+  fila('t-func', 'inset', si(soporta('inset', '0')), cls(soporta('inset', '0')));
+  var bf = soporta('backdrop-filter', 'blur(1px)') || soporta('-webkit-backdrop-filter', 'blur(1px)');
+  fila('t-func', 'backdrop-filter', si(bf) + ' (Dótir Silk no lo usa)');
+  fila('t-func', 'AbortSignal.timeout', si(window.AbortSignal && typeof AbortSignal.timeout === 'function') + ' (Dótir trae polyfill)');
+  fila('t-func', 'sintaxis ?.', si(sintaxis('var a={};return a?.b')), cls(sintaxis('var a={};return a?.b')));
+  fila('t-func', 'sintaxis ??=', si(sintaxis('var a;a??=1;return a')), cls(sintaxis('var a;a??=1;return a')));
+  fila('t-func', 'requestAnimationFrame', 'midiendo 1 s...', 'med');
+  (function () {
+    if (!window.requestAnimationFrame) { fila('t-func', 'requestAnimationFrame', 'no existe', 'mal'); return; }
+    var n = 0, t0 = 0;
+    function f(t) { if (!t0) t0 = t; n++; if (t - t0 < 1000) requestAnimationFrame(f); else fila('t-func', 'requestAnimationFrame', n + ' cuadros en 1 s', n >= 25 ? 'ok' : 'med'); }
+    requestAnimationFrame(f);
+  })();
+
+  // ---------- 10. Resumen ----------
+  function actualizarResumen() {
+    var el = $('resumen');
+    if (!el) return;
+    var out = ['Dótir · diagnóstico Silk · ' + new Date().toISOString()];
+    for (var k in R) if (Object.prototype.hasOwnProperty.call(R, k)) out.push(k + ': ' + R[k]);
+    el.value = out.join('\n');
+  }
+  $('b-actualizar').addEventListener('click', actualizarResumen);
+  $('b-copiar').addEventListener('click', function () {
+    actualizarResumen();
+    var el = $('resumen');
+    function viejo() { el.focus(); el.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} alertar(ok); }
+    function alertar(ok) { $('b-copiar').textContent = ok ? 'Copiado ✓' : 'No se pudo copiar: toma una foto'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(function () { alertar(true); }, viejo);
+    else viejo();
+  });
+
+  marcar(null);
+  setTimeout(function () { $('s-entorno').focus(); }, 50);
+})();
+</script>
+</body>
+</html>

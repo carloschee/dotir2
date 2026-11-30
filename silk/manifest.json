@@ -1,0 +1,104 @@
+{
+  "name": "Dótir - Comunicación y Aprendizaje",
+  "short_name": "Dótir Fire",
+  "description": "Herramienta modular de comunicación aumentativa, juego y multimedia para infancias neurodivergentes.",
+
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+
+  "theme_color": "#4A90E2",
+  "background_color": "#F0F4FA",
+
+  "lang": "es-MX",
+  "dir": "ltr",
+
+  "categories": ["education", "kids", "medical"],
+
+  "icons": [
+    {
+      "src": "../assets/img/icon-72.png",
+      "type": "image/png",
+      "sizes": "72x72"
+    },
+    {
+      "src": "../assets/img/icon-96.png",
+      "type": "image/png",
+      "sizes": "96x96"
+    },
+    {
+      "src": "../assets/img/icon-128.png",
+      "type": "image/png",
+      "sizes": "128x128"
+    },
+    {
+      "src": "../assets/img/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "../assets/img/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "../assets/img/icon-maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../assets/img/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+
+  "screenshots": [
+  {
+    "src": "../assets/ui/screenshot-memorama.png",
+    "sizes": "1180x820",
+    "type": "image/png",
+    "form_factor": "wide",
+    "label": "Memorama"
+  },
+  {
+    "src": "../assets/ui/screenshot-musica.png",
+    "sizes": "1180x820",
+    "type": "image/png",
+    "form_factor": "wide",
+    "label": "Reproductor de musica"
+  },
+  {
+    "src": "../assets/ui/screenshot-videos.png",
+    "sizes": "1180x820",
+    "type": "image/png",
+    "form_factor": "wide",
+    "label": "Reproductor de videos"
+  }
+  ],
+
+  "shortcuts": [
+  {
+    "name": "Memorama",
+    "short_name": "Memorama",
+    "description": "Ir directamente al juego de memoria",
+    "url": "./?modulo=memorama",
+    "icons": [{ "src": "../assets/ui/btn-memorama.png", "sizes": "192x192" }]
+  },
+  {
+    "name": "Multimedia",
+    "short_name": "Multimedia",
+    "description": "Abrir el reproductor de musica y videos",
+    "url": "./?modulo=media",
+    "icons": [{ "src": "../assets/ui/btn-media.png", "sizes": "192x192" }]
+  }
+  ],
+
+  "prefer_related_applications": false
+}

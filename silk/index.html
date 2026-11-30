@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <!-- Esta página vive en /silk/ pero todo (core, data, assets, sw.js y los
+       demás módulos) se resuelve desde la raíz de la app. Debe ir antes que
+       cualquier URL relativa. -->
+  <base href="../">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
+                user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dotir">
+  <meta name="theme-color" content="#7C3AED">
+  <title>Dotir 2</title>
+
+  <!-- Versión optimizada para Amazon Silk (Fire TV, tabletas Fire, Echo Show).
+       Solo incluye Memorama y Multimedia (sin Ajustes ni PIN), en variantes
+       *-silk.js; comparte core/, data/ y assets/ con index.html. Fondo estático,
+       sin backdrop-filter, y navegación completa con el control remoto (silk/core/tv.js). -->
+  <script>
+    document.documentElement.className += ' silk tv';
+    // Visualizador apagado (se fija desde silk/diagnostico.html → "No se oye"):
+    // audio sin Web Audio (ver core/audio.js)
+    try { window.DOTIR_SIN_WEBAUDIO = localStorage.getItem('dotir2-silk-visualizador') === 'off'; } catch (_) {}
+    // AbortSignal.timeout no existe en Silk/Chromium < 103 y core/offline.js lo usa
+    if (window.AbortSignal && !AbortSignal.timeout && window.AbortController) {
+      AbortSignal.timeout = function (ms) {
+        var c = new AbortController();
+        setTimeout(function () { c.abort(); }, ms);
+        return c.signal;
+      };
+    }
+  </script>
+
+  <link rel="manifest" href="silk/manifest.json">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <link rel="icon" type="image/png" href="assets/img/icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+
+  <style>
+    :root {
+      --d-bg: #0f0824;
+      --d-surface: #FFFFFF;
+      --d-text: #2D1B4E;
+      --d-muted: #9B7EC8;
+      --d-primary: #A855F7;
+      --d-primary-dk: #7C3AED;
+      --d-nav-bg: linear-gradient(135deg, #1a0533 0%, #2d0a4e 50%, #1a0533 100%);
+      --d-nav-h: 56px;
+      --r-sm: 12px;
+      --r-md: 18px;
+      --r-lg: 24px;
+      --r-xl: 32px;
+      --s-card: 0 4px 20px rgba(168, 85, 247, 0.14);
+      --s-deep: 0 8px 32px rgba(124, 58, 237, 0.22);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: #0f0824;
+      color: var(--d-text);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      display: flex;
+      flex-direction: column;
+      background: #0f0824;
+    }
+
+    #app-aurora {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #app-aurora::before {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(45px);
+      opacity: 0.90;
+      width: 85vw;
+      height: 85vw;
+      top: -20vw;
+      left: -10vw;
+      background: radial-gradient(circle at 40% 40%, #00FFB2, #00E5FF, transparent 65%);
+      animation: aurora-a 7s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    #app-aurora::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(45px);
+      opacity: 0.90;
+      width: 75vw;
+      height: 75vw;
+      bottom: -10vw;
+      right: -5vw;
+      background: radial-gradient(circle at 60% 60%, #FF00A8, #FF3DED, transparent 65%);
+      animation: aurora-b 9s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .aurora-blob:nth-child(1) {
+      width: 65vw; height: 65vw;
+      top: 15%; left: 20%;
+      filter: blur(40px); opacity: 0.85;
+      background: radial-gradient(circle at 50% 50%, #00FF94, #7B00FF, transparent 65%);
+      animation: aurora-c 11s ease-in-out infinite alternate;
+    }
+
+    .aurora-blob:nth-child(2) {
+      width: 55vw; height: 55vw;
+      top: 45%; left: 5%;
+      filter: blur(40px); opacity: 0.80;
+      background: radial-gradient(circle at 50% 50%, #FF1493, #00CED1, transparent 65%);
+      animation: aurora-d 6s ease-in-out infinite alternate;
+    }
+
+    .aurora-blob:nth-child(3) {
+      width: 45vw; height: 45vw;
+      top: 10%; right: 5%;
+      filter: blur(40px); opacity: 0.75;
+      background: radial-gradient(circle at 50% 50%, #39FF14, #FF69B4, transparent 65%);
+      animation: aurora-e 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes aurora-a {
+      0%   { transform: translate(0, 0) scale(1) rotate(0deg); }
+      33%  { transform: translate(8vw, 6vh) scale(1.08) rotate(2deg); }
+      66%  { transform: translate(12vw, 10vh) scale(1.14) rotate(-1deg); }
+      100% { transform: translate(16vw, 13vh) scale(1.2) rotate(3deg); }
+    }
+
+    @keyframes aurora-b {
+      0%   { transform: translate(0, 0) scale(1.1) rotate(0deg); }
+      33%  { transform: translate(-5vw, -4vh) scale(1.05) rotate(-2deg); }
+      66%  { transform: translate(-9vw, -7vh) scale(0.96) rotate(1deg); }
+      100% { transform: translate(-13vw, -11vh) scale(0.9) rotate(-3deg); }
+    }
+
+    @keyframes aurora-c {
+      0%   { transform: translate(0, 0) scale(0.9); }
+      50%  { transform: translate(-6vw, 9vh) scale(1.05); }
+      100% { transform: translate(-11vw, 16vh) scale(1.18); }
+    }
+
+    @keyframes aurora-d {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(7vw, -5vh) scale(1.07); }
+      100% { transform: translate(13vw, -9vh) scale(1.13); }
+    }
+
+    @keyframes aurora-e {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(-8vw, 6vh) scale(1.1); }
+      100% { transform: translate(5vw, 12vh) scale(0.92); }
+    }
+
+    #app-header {
+      flex-shrink: 0;
+      height: calc(var(--d-nav-h) + var(--safe-top));
+      padding-top: var(--safe-top);
+      display: flex;
+      align-items: center;
+      padding: 20px 12px 0;
+      gap: 8px;
+      background: var(--d-nav-bg);
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.28);
+      position: relative;
+      z-index: 20;
+    }
+
+    #header-izq {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .menu-logo {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .menu-logo h1 {
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #fff;
+    }
+
+    .menu-logo .version {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, .4);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+
+    #btn-volver {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px; height: 40px;
+      flex-shrink: 0;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #btn-volver:active { transform: scale(0.88); filter: brightness(0.8); }
+    #btn-volver.visible { display: flex; }
+
+    #btn-volver img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+    }
+
+    #indicador-offline {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      border: 1.5px solid;
+      transition: all 0.3s ease;
+    }
+
+    #indicador-offline.online  { background: #dcfce7; border-color: #86efac; color: #166534; }
+    #indicador-offline.offline { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    #indicador-offline.checking { background: #fef9c3; border-color: #fde047; color: #713f12; }
+
+    #dot-conexion {
+      width: 7px; height: 7px;
+      border-radius: 50%; flex-shrink: 0;
+    }
+
+    .online  #dot-conexion { background: #22c55e; }
+    .offline #dot-conexion { background: #ef4444; }
+    .checking #dot-conexion { background: #eab308; }
+
+    #modulo-acciones {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    #header-derecha {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+
+    #app-body {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    #vista-menu {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #menu-grid {
+      flex: 1;
+      overflow: hidden;
+      padding: 12px 20px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+      background: transparent;
+    }
+
+    @media (max-width: 600px) {
+      #menu-grid {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+      }
+      .tile-label { font-size: 0.82rem; }
+    }
+
+    .module-tile {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease;
+      min-height: 0;
+    }
+
+    .module-tile:active { transform: scale(0.90); }
+
+    .tile-img {
+      width: 72%;
+      height: auto;
+      object-fit: contain;
+      transition: filter 0.15s ease;
+    }
+
+    .tile-label {
+      font-size: 1rem;
+      font-weight: 900;
+      text-align: center;
+      color: white;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .d-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: var(--r-md);
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: white;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .d-nav-btn:active { background: rgba(255, 255, 255, 0.32); transform: scale(0.93); }
+    .d-nav-btn.activo { background: rgba(255, 255, 255, 0.28); }
+
+    .d-lang-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px; height: 32px;
+      border-radius: var(--r-sm);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .d-lang-btn.activo { border-color: white; background: rgba(255, 255, 255, 0.28); }
+
+    /* ---- Rendimiento Silk ------------------------------------------ */
+    /* Aurora: los blobs con blur(40-45px) animados son lo más caro del
+       shell en GPUs de tabletas Fire. Se sustituyen por un fondo estático. */
+    #app-aurora::before, #app-aurora::after, .aurora-blob { display: none !important; }
+    #app-aurora {
+      background:
+        radial-gradient(ellipse at 15% 10%, rgba(0, 229, 255, 0.55), transparent 55%),
+        radial-gradient(ellipse at 85% 90%, rgba(255, 0, 168, 0.50), transparent 55%),
+        radial-gradient(ellipse at 40% 55%, rgba(123, 0, 255, 0.45), transparent 60%),
+        #0f0824;
+    }
+    /* backdrop-filter dispara recomposición en cada cuadro en Silk */
+    html.silk * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    /* `inset` no existe en Silk/Chromium < 87 */
+    #app, #app-aurora, #vista-menu { top: 0; right: 0; bottom: 0; left: 0; }
+
+    /* ---- Control remoto / pantalla de TV ----------------------------- */
+    /* Foco siempre visible y grande (se ve desde el sillón) */
+    html.tv :focus {
+      outline: 4px solid #FFD60A !important;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 8px rgba(255, 214, 10, 0.28);
+    }
+    /* Elementos dentro de cintillos con overflow: el borde va por dentro */
+    html.tv .med-tile:focus,
+    html.tv .ajs-perfil:focus, html.tv .ajs-mod:focus {
+      outline-offset: -4px;
+    }
+    /* Cartas del memorama: el contorno va POR FUERA. Hacia adentro lo tapaban las
+       caras (posicionadas encima) y solo se veía el halo tenue sobre el dorso.
+       El scale es un transform: no altera offsetWidth/Height ni la navegación.
+       Se excluyen las cartas girando o encontradas para no pisar su transform. */
+    html.tv .mem-carta:focus {
+      outline: 6px solid #FFD60A !important;
+      outline-offset: 4px;
+      box-shadow: 0 0 0 14px rgba(255, 214, 10, 0.35), 0 8px 24px rgba(0, 0, 0, 0.6);
+      z-index: 2;
+    }
+    html.tv .mem-carta:focus:not(.girando):not(.encontrada) { transform: scale(1.05); }
+    html.tv .module-tile { border-radius: 28px; }
+    html.tv .module-tile:focus {
+      transform: scale(1.06);
+      background: rgba(255, 255, 255, 0.10);
+      outline-offset: -4px;
+    }
+    html.tv .module-tile:focus .tile-label { color: #FFD60A; }
+
+    /* ---- Interfaz mínima para TV ------------------------------------ */
+    /* Menú: dos mosaicos grandes (Memorama, Multimedia), sin barra superior */
+    html.tv body.en-menu #app-header { display: none; }
+    html.tv #menu-grid {
+      padding: 8vh 8vw;
+      grid-gap: 6vw;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr;
+    }
+    html.tv .tile-img { width: auto; height: 62%; max-width: 86%; }
+    html.tv .tile-label { font-size: 2.4rem; }
+
+    /* Barra del módulo: Inicio · título · acción */
+    html.tv #app-header {
+      height: auto; min-height: 76px; padding: 12px 28px;
+      display: flex; align-items: center;
+      border-radius: 0 0 24px 24px;
+    }
+    html.tv #btn-volver {
+      width: auto; height: 56px; padding: 0 22px 0 10px;
+      border-radius: 16px; background: rgba(255, 255, 255, 0.14);
+      color: #fff; font-family: inherit; font-size: 1.15rem; font-weight: 900;
+      align-items: center;
+    }
+    html.tv #btn-volver img { width: 40px; height: 40px; margin-right: 8px; }
+    html.tv #modulo-titulo {
+      flex: 1; margin: 0 24px; color: #fff;
+      font-size: 1.6rem; font-weight: 900;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    html.tv #modulo-acciones { flex: 0 0 auto; display: flex; align-items: center; }
+    html.tv .d-nav-btn { height: 56px; padding: 0 24px; font-size: 1.15rem; border-radius: 16px; }
+
+  </style>
+</head>
+
+<body>
+
+  <script>
+    window.addEventListener('error', e => {
+      document.body.innerHTML +=
+        '<pre style="background:red;color:white;padding:10px;font-size:12px;position:fixed;top:0;left:0;right:0;z-index:99999;overflow:auto;">ERROR: ' + e.message + '\n' + e.filename + '\nLinea: ' + e.lineno + '</pre>';
+    });
+    window.addEventListener('unhandledrejection', e => {
+      document.body.innerHTML +=
+        '<pre style="background:orange;color:black;padding:10px;font-size:12px;position:fixed;top:0;left:0;right:0;z-index:99999;overflow:auto;">PROMISE: ' + e.reason + '</pre>';
+    });
+  </script>
+
+  <div id="app">
+
+    <div id="app-aurora">
+      <div class="aurora-blob"></div>
+      <div class="aurora-blob"></div>
+      <div class="aurora-blob"></div>
+    </div>
+
+    <!-- Barra mínima: solo existe dentro de un módulo (en el menú se oculta).
+         Inicio · título del módulo · a lo más una acción del módulo. -->
+    <header id="app-header">
+      <button id="btn-volver" aria-label="Volver al inicio">
+        <img src="assets/ui/btn-inicio.png" alt=""><span>Inicio</span>
+      </button>
+      <h1 id="modulo-titulo"></h1>
+      <div id="modulo-acciones"></div>
+    </header>
+
+    <div id="app-body">
+      <div id="vista-menu">
+        <nav id="menu-grid" aria-label="Modulos de la aplicacion"></nav>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module">
+    import { registrarSW } from './core/offline.js';
+    import { toast, animarEntrada } from './core/ui.js';
+    import AudioManager, { VideoManager } from './core/audio.js';
+    import { TV } from './silk/core/tv.js';
+    import { programarDescarga } from './silk/core/descarga.js';
+    // La versión Silk solo incluye Memorama y Multimedia, sin Ajustes ni PIN (uso casual).
+    // Comunicador, Temporizador, Libros y Ajustes existen únicamente en la versión completa.
+    import MemoramaModule from './silk/modules/memorama/module-silk.js';
+    import MediaModule from './silk/modules/media/module-silk.js';
+
+    const $ = id => document.getElementById(id);
+
+    registrarSW();
+
+    const MODULE_REGISTRY = [
+      MemoramaModule,
+      MediaModule,
+    ].filter(m => m.habilitado)
+     .sort((a, b) => a.orden - b.orden);
+
+    // Uso sin internet: descarga automática y silenciosa de app + memoramas (silk/core/descarga.js).
+    // Música y videos quedan guardados al reproducirlos (sw.js).
+    programarDescarga(MODULE_REGISTRY);
+
+    const UI_IMGS = {
+      memorama: 'assets/ui/btn-memorama.png',
+      media:    'assets/ui/btn-media.png',
+    };
+
+    // -- Menú: siempre los dos módulos (sin perfiles ni "módulos visibles") ---
+    function _renderMenuGrid() {
+      const grid = $('menu-grid');
+      grid.innerHTML = '';
+
+      MODULE_REGISTRY.forEach(mod => {
+        const tile = document.createElement('button');
+        tile.className = 'module-tile';
+        tile.setAttribute('aria-label', mod.label);
+        tile.dataset.id = mod.id;
+
+        const imgSrc = UI_IMGS[mod.id];
+        tile.innerHTML =
+          (imgSrc
+            ? '<img class="tile-img" src="' + imgSrc + '" alt="' + mod.label + '">'
+            : '<span style="font-size:4rem">' + mod.emoji + '</span>') +
+          '<span class="tile-label">' + mod.label + '</span>';
+
+        tile.addEventListener('click', () => navegarA(mod));
+        grid.appendChild(tile);
+      });
+    }
+
+    _renderMenuGrid();
+
+    let _moduloActivo = null;
+    const _modulosPausados = {};
+    const _contenedores = {};
+
+    function _getContenedor(id) {
+      if (!_contenedores[id]) {
+        const div = document.createElement('div');
+        div.dataset.modulo = id;
+        div.style.cssText =
+          'position:absolute;top:0;right:0;bottom:0;left:0;display:none;flex-direction:column;overflow:hidden;';
+        $('app-body').appendChild(div);
+        _contenedores[id] = div;
+      }
+      return _contenedores[id];
+    }
+
+    function _modoMenu() {
+      document.body.classList.add('en-menu');
+      $('btn-volver').classList.remove('visible');
+      $('modulo-titulo').textContent = '';
+      $('modulo-acciones').innerHTML = '';
+    }
+
+    function _modoModulo(mod) {
+      document.body.classList.remove('en-menu');
+      $('btn-volver').classList.add('visible');
+      $('modulo-titulo').textContent = mod.label;
+    }
+    _modoMenu();
+
+    async function navegarA(mod) {
+      $('vista-menu').style.display = 'none';
+      _modoModulo(mod);
+
+      if (_moduloActivo && _moduloActivo.id !== mod.id) {
+        try { _moduloActivo.onLeave?.(); } catch (_) {}
+        if (_moduloActivo.pause) {
+          try { _moduloActivo.pause(); } catch (_) {}
+          _getContenedor(_moduloActivo.id).style.display = 'none';
+          _modulosPausados[_moduloActivo.id] = _moduloActivo;
+        } else {
+          try { _moduloActivo.destroy?.(); } catch (_) {}
+          const c = _contenedores[_moduloActivo.id];
+          if (c) { c.innerHTML = ''; c.style.display = 'none'; }
+        }
+        _moduloActivo = null;
+      }
+
+      const contenedor = _getContenedor(mod.id);
+
+      if (_modulosPausados[mod.id] && mod.resume) {
+        _moduloActivo = mod;
+        contenedor.style.display = 'flex';
+        $('modulo-acciones').innerHTML = '';
+        try {
+          await mod.resume(contenedor);
+          mod.onEnter?.();
+          animarEntrada(contenedor);
+        } catch (e) {
+          console.error('[App] Error al resumir ' + mod.id, e);
+        }
+        _enfocarModulo(mod, contenedor);
+        return;
+      }
+
+      if (_modulosPausados[mod.id] && !mod.resume) {
+        try { _modulosPausados[mod.id].destroy?.(); } catch (_) {}
+        delete _modulosPausados[mod.id];
+        contenedor.innerHTML = '';
+      }
+
+      _moduloActivo = mod;
+      contenedor.innerHTML = '';
+      contenedor.style.display = 'flex';
+      $('modulo-acciones').innerHTML = '';
+
+      try {
+        await mod.init(contenedor);
+        mod.onEnter?.();
+        animarEntrada(contenedor);
+      } catch (e) {
+        console.error('[App] Error en modulo ' + mod.id, e);
+        contenedor.innerHTML =
+          '<div style="padding:2rem;color:#ef4444;font-weight:600;">Error al cargar el modulo.</div>';
+      }
+      _enfocarModulo(mod, contenedor);
+    }
+
+    // -- Control remoto: dónde poner el foco al entrar a cada módulo ---
+    // (Memorama no necesita entrada: su modal de temas o la carta 0 toman el foco)
+    const TV_AUTOFOCO = {
+      media: '#med-cintillo',
+    };
+
+    function _enfocarModulo(mod, contenedor) {
+      if (_moduloActivo !== mod) return;
+      const sel = TV_AUTOFOCO[mod.id];
+      const zona = sel && contenedor.querySelector(sel);
+      if (zona) zona.setAttribute('data-tv-autofocus', '');
+      // Dejar que el módulo termine de pintar antes de elegir elemento
+      setTimeout(() => { if (_moduloActivo === mod) TV.enfocarEn(contenedor); }, 30);
+    }
+
+    function volverAlMenu() {
+      const idPrevio = _moduloActivo && _moduloActivo.id;
+      if (_moduloActivo) {
+        try { _moduloActivo.onLeave?.(); } catch (_) {}
+        const contenedor = _getContenedor(_moduloActivo.id);
+        if (_moduloActivo.pause) {
+          try { _moduloActivo.pause(); } catch (_) {}
+          contenedor.style.display = 'none';
+          _modulosPausados[_moduloActivo.id] = _moduloActivo;
+        } else {
+          try { _moduloActivo.destroy?.(); } catch (_) {}
+          contenedor.innerHTML = '';
+          contenedor.style.display = 'none';
+        }
+        _moduloActivo = null;
+      }
+      $('vista-menu').style.display = '';
+      _modoMenu();
+      // Regresar el foco al mosaico del módulo del que se salió
+      const tile = idPrevio && $('menu-grid').querySelector('[data-id="' + idPrevio + '"]');
+      if (tile) TV.enfocar(tile); else TV.enfocarEn($('vista-menu'));
+    }
+
+    $('btn-volver').addEventListener('click', volverAlMenu);
+
+    const moduloUrl = new URLSearchParams(location.search).get('modulo');
+    if (moduloUrl) {
+      const mod = MODULE_REGISTRY.find(m => m.id === moduloUrl);
+      if (mod) navegarA(mod);
+    }
+
+    window.DotirApp = { volverAlMenu, navegarA, toast, MODULE_REGISTRY, silk: true };
+
+    // -- Control remoto de Fire TV ---
+    function _medioActivo() {
+      const v = VideoManager.video;
+      if (v && v.getAttribute('src')) return v;
+      const a = AudioManager.audio;
+      if (a && a.getAttribute('src')) return a;
+      return null;
+    }
+
+    TV.init({
+      // Elementos clicables que no son <button> (las cartas ya traen tabindex; se deja por seguridad)
+      clicables: [
+        '.mem-carta',
+      ],
+      // Modales: el foco se queda dentro y Atrás los cierra (el primero visible gana)
+      modales: [
+        { sel: '.dotir-modal-overlay',           cerrar: el => el.remove() },
+        { sel: '#mem-modal:not(.oculto)',        cerrar: el => {
+            const c = el.querySelector('#mem-modal-cancelar');
+            if (c && c.style.display !== 'none') c.click(); else volverAlMenu();
+          } },
+      ],
+      // Atrás sin modal abierto: dentro de un módulo -> menú
+      onBack: () => {
+        if (!_moduloActivo) return false;
+        volverAlMenu();
+        return true;
+      },
+      // Botones ⏯ ⏪ ⏩ del control: música o video en curso (funciona desde cualquier pantalla)
+      onMedia: accion => {
+        const m = _medioActivo();
+        if (!m) return;
+        if (accion === 'playpause') {
+          if (m.paused) { const p = m.play(); if (p && p.catch) p.catch(() => {}); } else m.pause();
+        } else {
+          const d = accion === 'adelante' ? 10 : -10;
+          try { m.currentTime = Math.max(0, Math.min((m.duration || Infinity) - 0.5, m.currentTime + d)); } catch (_) {}
+        }
+      },
+    });
+
+    // Sin chip de perfil, indicador de conexión, Ajustes ni botón ⏹ en pantalla:
+    // pausar/detener es ⏯ del control.
+
+    // -- Wake Lock ---
+    const _wakeVideo = document.createElement('video');
+    _wakeVideo.loop        = true;
+    _wakeVideo.muted       = true;
+    _wakeVideo.playsInline = true;
+    _wakeVideo.setAttribute('playsinline', '');
+    _wakeVideo.setAttribute('webkit-playsinline', '');
+    _wakeVideo.style.cssText =
+      'position:fixed;width:1px;height:1px;top:0;left:0;opacity:0.01;pointer-events:none;z-index:-1;';
+    _wakeVideo.src = 'data:video/mp4;base64,' +
+      'AAAAHGZ0eXBpc29tAAACAGlzb21pc28yYXZjMQAAAAhmcmVlAAAAG21kYXQAAAGzABAHAAABthAd' +
+      'AT8LkAAA9oAAAIUGl2aXNhAAAHAm1vb3YAAABsbXZoZAAAAAAAAAAAAAAAAAAAA+gAAAPoAAEAAAEB' +
+      'AAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAA' +
+      'AAABAAAABnN0dHMAAAAAAAAAAQAAAAEAAAAUAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3RzYwAAAAAA' +
+      'AAABAAAABAAAAAEAAAABAAAAHHN0c3oAAAAAAAACMgAAAAEAAAAUAAAAFHN0Y28AAAAAAAAAAQAAADAA' +
+      'AAABdHJhawAAAFx0a2hkAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AQAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAFAAAACAAAAAAAAAAB4bWRpYQAAACBtZGhk' +
+      'AAAAAAAAAAAAAAAAAAB9AAAB9AAVxAAAAAAAI2hkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABW' +
+      'aWRlb0hhbmRsZXIAAAABD21pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYA' +
+      'AAAAAAAAAQAAAAx1cmwgAAAAAQAAAM9zdGJsAAAAa3N0c2QAAAAAAAAAAQAAAFthdmMxAAAAAAAA' +
+      'AAABABAAAAAAAAAAAAAB9AAB9AABAAABAAHgQAEABl//gdLCmgAAAAAAAAAAAAAAAAAAAAAAAAAAAA' +
+      'AAAAAAAAAAAAAAAAAAP//AAAB9AAAB9AQAAAAAEAAAABAAAABAAAABIAAAAUAAAAFAAAABAAAABIc3R0' +
+      'cwAAAAAAAAABAAAABAAAAAEAAAAUc3RzYwAAAAAAAAABAAAABAAAAAEAAAABAAAAHHN0c3oAAAAAAAA' +
+      'AMgAAAAEAAAAUAAAAFAAAABRzdGNvAAAAAAAAAAEAAAAwAAAAYXVkdGEAAABZbWV0YQAAAAAAAAAh' +
+      'aGRscgAAAAAAAAAABG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAA' +
+      'AQAAAABMYXZM';
+    document.body.appendChild(_wakeVideo);
+
+    let _wakeLock = null;
+
+    async function _activarWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          if (_wakeLock) return;
+          _wakeLock = await navigator.wakeLock.request('screen');
+          _wakeLock.addEventListener('release', () => {
+            _wakeLock = null;
+            if (document.visibilityState === 'visible') _activarWakeLock();
+          });
+          return;
+        } catch (e) {}
+      }
+      if (_wakeVideo.paused) {
+        try { await _wakeVideo.play(); }
+        catch (e) { console.warn('[WakeLock] fallback video fallo:', e); }
+      }
+    }
+
+    ['touchstart', 'touchend', 'click', 'pointerdown'].forEach(ev => {
+      document.addEventListener(ev, function _unlock() {
+        _activarWakeLock();
+        document.removeEventListener(ev, _unlock);
+      }, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        _wakeLock = null;
+        _activarWakeLock();
+      } else {
+        if (!_wakeVideo.paused) _wakeVideo.pause();
+      }
+    });
+
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        navigator.serviceWorker?.controller?.postMessage({ tipo: 'heartbeat' });
+      }
+    }, 4 * 60 * 1000);
+
+  </script>
+</body>
+
+</html>

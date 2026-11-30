@@ -103,6 +103,50 @@ Dótir 2 es una Progressive Web App (PWA) instalable en cualquier dispositivo:
 - **iOS Safari** — toca el botón Compartir → "Agregar a pantalla de inicio"
 - **Android Chrome** — toca el menú ⋮ → "Instalar app" o "Agregar a pantalla de inicio"
 - **Escritorio** — toca el ícono de instalación en la barra de direcciones del navegador
+- **Fire TV / tabletas Fire (Silk)** — se abre automáticamente la versión ligera en `/silk/`; guárdala en los favoritos de Silk
+
+### Versión Silk
+
+La carpeta `silk/` (URL `…/dotir2/silk/`) es una versión para Amazon Silk y el control remoto de Fire TV, de uso casual: **solo Memorama y Multimedia**, sin Ajustes ni PIN. Detalle completo de estructura, decisiones, pruebas y publicación en [`silk/DOCUMENTO_TECNICO.md`](silk/DOCUMENTO_TECNICO.md); capturas en [`silk_pre/`](silk_pre/).
+
+```
+silk/
+├── index.html                       # Shell ligero (<base href="../">)
+├── manifest.json                    # Manifiesto propio ("Dótir Fire")
+├── diagnostico.html                 # Prueba en el Fire TV (teclas, audio, video, almacenamiento…)
+├── audio/
+│   ├── es/<id>.mp3                  # Nombres de tarjetas en español (ver tts_es.txt)
+│   └── en/<id>.mp3                  # Nombres de tarjetas en inglés  (ver tts_en.txt)
+├── core/
+│   ├── tv.js                        # Navegación con control remoto (D-pad)
+│   └── descarga.js                  # Descarga automática para usar sin internet
+└── modules/
+    ├── media/module-silk.js, media-silk.js
+    └── memorama/module-silk.js, memorama-silk.js
+```
+
+#### Uso con el control remoto de Fire TV
+
+| Botón | Acción |
+|---|---|
+| ◀ ▲ ▶ ▼ | Mover el foco (recuadro amarillo) |
+| OK | Seleccionar |
+| Atrás | Cerrar ventana → volver al menú (para salir de la app: botón Inicio del control) |
+| ⏯ | Pausar / reanudar música o video |
+| ⏪ ⏩ | Retroceder / adelantar 10 s |
+
+#### Interfaz mínima para TV
+
+- **Menú:** dos mosaicos grandes (Memorama y Multimedia), sin barra superior.
+- **Dentro de un módulo:** barra con *Inicio*, el nombre del módulo y como máximo una acción.
+- **Memorama:** 9 pares en cuadrícula de 6×3, temas en mosaicos grandes con la fila *Nombres en: Español · Inglés · Ambos*, el par encontrado se muestra en grande al centro. Una sola acción: *Cambiar tema*.
+- **Multimedia:** carátula y título grandes + cintillo de mosaicos; OK sobre lo que suena = pausa/reanuda.
+
+**Sin internet:** la primera vez con wifi, la app descarga sola (≈ 30 MB) lo necesario para el Memorama; las canciones y los videos quedan guardados al reproducirlos.
+
+**Diagnóstico en el Fire TV:** abrir `…/dotir2/silk/diagnostico.html` para comprobar teclas del control, cursor virtual, audio, video, Web Audio, almacenamiento y Wake Lock. Ahí mismo, "No se oye" apaga el visualizador de música si causa problemas de sonido.
+
+`silk/index.html` usa `<base href="../">`, así que `core/`, `data/`, `assets/` y `sw.js` se toman de la raíz sin duplicarse. Tiene fondo estático sin blur y no usa `backdrop-filter`. El memorama de esta versión no usa síntesis de voz: solo español e inglés, con los nombres en mp3 de `silk/audio/`, que se precargan al repartir cada partida. `index.html` redirige a `silk/` cuando detecta Silk; para forzar la versión completa abre `index.html?completa=1`.
 
 ---
 

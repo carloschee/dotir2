@@ -1,0 +1,170 @@
+101|carambola
+102|cerezas
+103|ciruela
+104|coco
+105|durazno
+106|fresa
+107|granada
+108|guanábana
+109|guayaba
+110|higo
+111|kiwi
+112|limón
+113|mamey
+114|mango
+115|manzana
+116|melón
+117|naranja
+118|papaya
+119|pera
+120|piña
+121|plátano
+122|sandía
+123|uvas
+201|autobús
+202|avión
+203|barco
+204|bicicleta
+205|coche
+206|ferrocarril
+207|globo aerostático
+208|helicóptero
+209|motocicleta
+210|motoneta
+211|submarino
+212|teleférico
+213|ambulancia
+214|autobús de dos pisos
+215|camión de bomberos
+216|camión de helados
+217|dirigible
+218|limusina
+219|paracaídas
+220|patrulla
+221|segway
+222|taxi
+223|todoterreno
+224|velero
+225|astronauta
+226|autobús escolar
+227|avioneta
+228|cohete espacial
+229|excavadora
+230|yiip
+231|kart
+232|kayak
+233|mototaxi
+234|tractor
+235|tráiler
+236|transbordador espacial
+301|aguacate
+302|ajo
+303|berenjena
+304|brócoli
+305|calabaza
+306|cebolla
+307|champiñón
+308|chile
+309|lechuga
+310|maíz
+311|papa
+312|pimiento
+313|tomate
+314|zanahoria
+401|i yei
+402|audri nuna
+403|rei ami
+404|pastelito
+405|globo aerostático
+406|submarino
+407|helicóptero
+408|sandía
+409|vestido
+410|pijama
+411|avión
+412|cepillo de dientes
+413|pasta de dientes
+414|arcoíris
+415|lluvia
+416|nube
+417|sol
+501|el gallo
+502|el diablito
+503|la dama
+504|el catrín
+505|el paraguas
+506|la sirena
+507|la escalera
+508|la botella
+509|el barril
+510|el árbol
+511|el melón
+512|el valiente
+513|el gorrito
+514|la muerte
+515|la pera
+516|la bandera
+517|el bandolón
+518|el violoncello
+519|la garza
+520|el pájaro
+521|la mano
+522|la bota
+523|la luna
+524|el cotorro
+525|el borracho
+526|el negrito
+527|el corazón
+528|la sandía
+529|el tambor
+530|el camarón
+531|las jaras
+532|el músico
+533|la araña
+534|el soldado
+535|la estrella
+536|el cazo
+537|el mundo
+538|el apache
+539|el nopal
+540|el alacrán
+541|la rosa
+542|la calavera
+543|la campana
+544|el cantarito
+545|el venado
+546|el sol
+547|la corona
+548|la chalupa
+549|el pino
+550|el pescado
+551|la palma
+552|la maceta
+553|el arpa
+554|la rana
+601|Álex
+602|Cheque
+603|Cuyo
+604|Emma Natalia
+605|Mamá
+606|Nana
+607|Papá
+608|Suky
+609|Tata
+610|Tía Erika
+611|Tía Huevo
+612|Tío Julio
+701|Granizo
+702|Huracán
+703|Llovizna
+704|Lluvia
+705|Neblina
+706|Nieve
+707|Nublado
+708|Parcialmente nublado
+709|Rayo
+710|Soleado
+711|Tormenta
+712|Tornado
+713|Viento
+714|mono de nieve

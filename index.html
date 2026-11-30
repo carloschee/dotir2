@@ -11,6 +11,17 @@
   <meta name="theme-color" content="#7C3AED">
   <title>Dotir 2</title>
 
+  <script>
+    // Amazon Silk (tabletas Fire / Echo Show) -> versión ligera.
+    // Para forzar la versión completa en Silk: index.html?completa=1
+    (function () {
+      var q = location.search;
+      if (/\bSilk\//.test(navigator.userAgent) && !/[?&]completa=1/.test(q)) {
+        location.replace('silk/' + q + location.hash);
+      }
+    })();
+  </script>
+
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="assets/img/icon-192.png">
   <link rel="icon" type="image/png" href="assets/img/icon-192.png">

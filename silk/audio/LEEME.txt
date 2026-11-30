@@ -1,0 +1,13 @@
+Audios de nombres del memorama (versión Silk)
+=============================================
+
+Un mp3 por tarjeta e idioma, nombrado con el id de la tarjeta:
+
+  silk/audio/es/<id>.mp3   -> texto de tts_es.txt   (ej. es/708.mp3 = "Parcialmente nublado")
+  silk/audio/en/<id>.mp3   -> texto de tts_en.txt   (ej. en/708.mp3 = "Partly cloudy")
+
+El id es el número antes de la pipa en tts_es.txt / tts_en.txt (campo "id"
+de data/memorama-*.json). Extensión en minúsculas: .mp3
+
+Si falta un archivo, la carta simplemente no suena (no hay voz sintetizada
+de respaldo).

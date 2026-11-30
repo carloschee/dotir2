@@ -95,6 +95,10 @@ const AudioManager = (() => {
     _audio.addEventListener('ended', _notificar);
     _audio.addEventListener('play', _notificar);
     _audio.addEventListener('pause', _notificar);
+    // Opcional (lo activa la versión Silk desde Ajustes): reproducir sin Web Audio.
+    // En algunos Chromium de TV createMediaElementSource silencia o desincroniza el
+    // audio; sin él no hay analizador (analyser === null) pero el sonido es directo.
+    if (window.DOTIR_SIN_WEBAUDIO) return;
     try {
       _actx = new (window.AudioContext || window.webkitAudioContext)();
       _analyser = _actx.createAnalyser();
