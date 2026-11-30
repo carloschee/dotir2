@@ -174,43 +174,70 @@ async function _cargarItems() {
 function _renderShell() {
   _container.innerHTML =
     '<style>' +
-    '#med-wrap{display:flex;flex-direction:column;height:100%;overflow:hidden;padding:2vh 3vw 0;}' +
-    '#med-escenario{flex:1;min-height:0;position:relative;border-radius:24px;overflow:hidden;background:#0b0618;margin-bottom:2vh;}' +
+    /* Dos columnas: lista vertical a la izquierda (≈ 30 %), escenario grande a la derecha */
+    '#med-wrap{display:flex;height:100%;overflow:hidden;padding:2vh 2vw;}' +
+    '#med-col{width:30%;min-width:220px;max-width:360px;flex-shrink:0;display:flex;flex-direction:column;margin-right:2vw;}' +
+    /* ▲ ▼: con el cursor de Silk no hay rueda para desplazar la lista */
+    '.med-pag{flex-shrink:0;height:7vh;min-height:36px;border:none;border-radius:14px;background:rgba(255,255,255,0.12);color:#fff;font-family:inherit;font-size:1.4rem;font-weight:900;cursor:pointer;}' +
+    '.med-pag:disabled{opacity:.25;}' +
+    '#med-pag-arriba{margin-bottom:1.2vh;}' +
+    '#med-pag-abajo{margin-top:1.2vh;}' +
+    '#med-cintillo{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px;scrollbar-width:none;}' +
+    '#med-cintillo::-webkit-scrollbar{display:none;}' +
+    '.med-tile{width:100%;display:flex;align-items:center;margin-bottom:1.2vh;border:none;border-radius:16px;padding:1vh;background:rgba(255,255,255,0.08);cursor:pointer;font-family:inherit;text-align:left;}' +
+    '.med-tile.activo{background:rgba(124,58,237,0.60);}' +
+    '.med-tile.activo-video{background:rgba(239,68,68,0.55);}' +
+    '.med-thumb{position:relative;width:16vh;height:9vh;min-width:96px;min-height:54px;flex-shrink:0;border-radius:10px;overflow:hidden;background:rgba(255,255,255,0.08);margin-right:1.2vw;}' +
+    '.med-thumb img{width:100%;height:100%;object-fit:cover;display:block;}' +
+    '.med-badge{position:absolute;top:4px;right:4px;font-size:.85rem;background:rgba(0,0,0,0.7);border-radius:6px;padding:1px 6px;color:#fff;font-weight:900;}' +
+    '.med-tile-titulo{flex:1;min-width:0;color:#fff;font-size:1rem;font-weight:900;line-height:1.15;max-height:3.45em;overflow:hidden;}' +
+    /* Escenario: todo el resto de la pantalla; el video ocupa el máximo con object-fit:contain */
+    '#med-escenario{flex:1;min-width:0;height:100%;position:relative;border-radius:20px;overflow:hidden;background:#000;}' +
     '#med-canvas{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.55;}' +
-    '#med-info{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:0 4vw;pointer-events:none;}' +
-    '#med-portada{width:30vh;height:30vh;border-radius:20px;object-fit:cover;background:rgba(255,255,255,0.08);flex-shrink:0;margin-right:3vw;display:none;}' +
-    '#med-textos{min-width:0;}' +
-    '#med-titulo{color:#fff;font-size:2.2rem;font-weight:900;line-height:1.15;}' +
-    '#med-subtitulo{color:rgba(255,255,255,0.65);font-size:1.3rem;font-weight:800;margin-top:8px;}' +
+    '#med-info{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 3vw;pointer-events:none;text-align:center;}' +
+    '#med-portada{width:34vh;height:34vh;border-radius:20px;object-fit:cover;background:rgba(255,255,255,0.08);margin-bottom:3vh;display:none;}' +
+    '#med-titulo{color:#fff;font-size:2rem;font-weight:900;line-height:1.15;}' +
+    '#med-subtitulo{color:rgba(255,255,255,0.65);font-size:1.2rem;font-weight:800;margin-top:8px;}' +
     '#med-estado{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:12px;background:rgba(255,214,10,0.18);color:#FFD60A;font-size:1rem;font-weight:900;}' +
     '#med-estado:empty{display:none;}' +
-    '#med-cintillo{flex-shrink:0;height:27vh;min-height:170px;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;padding:0 14px;margin:0 -10px 2vh;scrollbar-width:none;}' +
-    '#med-cintillo::-webkit-scrollbar{display:none;}' +
-    '.med-tile{flex-shrink:0;width:24vh;min-width:150px;height:100%;margin-right:1.6vw;display:flex;flex-direction:column;align-items:center;justify-content:center;border:none;border-radius:20px;padding:1.2vh;background:rgba(255,255,255,0.08);cursor:pointer;font-family:inherit;}' +
-    '.med-tile.activo{background:rgba(124,58,237,0.55);}' +
-    '.med-tile.activo-video{background:rgba(239,68,68,0.50);}' +
-    '.med-thumb{position:relative;width:100%;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:rgba(255,255,255,0.08);}' +
-    '.med-thumb img{width:100%;height:100%;object-fit:cover;display:block;}' +
-    '.med-badge{position:absolute;top:6px;right:6px;font-size:1rem;background:rgba(0,0,0,0.7);border-radius:8px;padding:2px 8px;color:#fff;font-weight:900;}' +
-    '.med-tile-titulo{color:#fff;font-size:1rem;font-weight:900;text-align:center;line-height:1.15;margin-top:1vh;max-height:2.3em;overflow:hidden;width:100%;}' +
     '</style>' +
     '<div id="med-wrap">' +
+      '<div id="med-col">' +
+        '<button class="med-pag" id="med-pag-arriba" type="button" tabindex="-1" aria-label="Subir la lista">▲</button>' +
+        '<div id="med-cintillo" data-tv-autofocus></div>' +
+        '<button class="med-pag" id="med-pag-abajo" type="button" tabindex="-1" aria-label="Bajar la lista">▼</button>' +
+      '</div>' +
       '<div id="med-escenario">' +
         '<canvas id="med-canvas"></canvas>' +
         '<div id="med-info">' +
           '<img id="med-portada" alt="">' +
-          '<div id="med-textos">' +
-            '<div id="med-titulo">' + TXT_VACIO + '</div>' +
-            '<div id="med-subtitulo"></div>' +
-            '<div id="med-estado"></div>' +
-          '</div>' +
+          '<div id="med-titulo">' + TXT_VACIO + '</div>' +
+          '<div id="med-subtitulo"></div>' +
+          '<div id="med-estado"></div>' +
         '</div>' +
       '</div>' +
-      '<div id="med-cintillo" data-tv-autofocus></div>' +
     '</div>';
 
   _canvas = _q('#med-canvas');
   _ctx = _canvas.getContext('2d');
+
+  // ▲ ▼ desplazan la lista una "página" (para el cursor de Silk, que no tiene rueda).
+  // tabindex=-1: con el D-pad no hace falta pasar por ellos (la lista se desplaza sola al mover el foco).
+  const lista = _q('#med-cintillo');
+  const paginar = dir => {
+    const d = dir * Math.max(60, lista.clientHeight * 0.8);
+    try { lista.scrollBy({ top: d, behavior: 'smooth' }); } catch (_) { lista.scrollTop += d; }
+  };
+  _q('#med-pag-arriba').addEventListener('click', () => paginar(-1));
+  _q('#med-pag-abajo').addEventListener('click', () => paginar(1));
+  lista.addEventListener('scroll', _pintarPaginas, { passive: true });
+}
+
+function _pintarPaginas() {
+  const l = _q('#med-cintillo'), a = _q('#med-pag-arriba'), b = _q('#med-pag-abajo');
+  if (!l || !a || !b) return;
+  a.disabled = l.scrollTop <= 2;
+  b.disabled = l.scrollTop + l.clientHeight >= l.scrollHeight - 2;
 }
 
 function _renderCintillo() {
@@ -247,6 +274,7 @@ function _renderCintillo() {
   wrap.appendChild(frag);
   if (AudioManager.playing || _audioEnPausa()) _marcarCintillo(AudioManager.idx, _audioEnPausa());
   else if (_videoCargado()) _marcarCintillo(VideoManager.idx);
+  setTimeout(_pintarPaginas, 50);
 }
 
 function _marcarCintillo(idx, pausado) {
@@ -257,7 +285,7 @@ function _marcarCintillo(idx, pausado) {
     if (i === idx) tiles[i].classList.add(_items[i] && _items[i].tipo === 'video' ? 'activo-video' : 'activo');
   }
   const estado = _q('#med-estado');
-  if (estado) estado.textContent = idx >= 0 && pausado ? '⏸ En pausa · OK para seguir' : '';
+  if (estado) estado.textContent = idx >= 0 && pausado ? '⏸ En pausa · elígelo otra vez para seguir' : '';
 }
 
 // -- Reproducción ---

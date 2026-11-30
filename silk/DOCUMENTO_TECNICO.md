@@ -2,7 +2,8 @@
 
 > Estado al 29 de noviembre de 2026. Describe **qué se construyó, cómo está organizado y por qué**,
 > para que cualquier persona o agente pueda mantenerlo sin reconstruir el historial.
-> Capturas de referencia en [`/silk_pre`](../silk_pre/).
+> Las capturas y fotos de pruebas (`silk_pre/`) y los guiones `tts_*.txt` son material de trabajo **local**:
+> están en `.gitignore` y no se publican.
 
 ---
 
@@ -57,8 +58,10 @@ dotir2/
 │                               audio.js con el interruptor opcional window.DOTIR_SIN_WEBAUDIO
 ├── data/, assets/            ← COMPARTIDO: JSON e imágenes/medios; no se duplican
 ├── modules/                  ← versión completa; /silk/ NO carga ninguno de estos
-├── tts_es.txt, tts_en.txt    ← listas "id|texto" de las 170 tarjetas del memorama (guion de grabación)
-├── silk_pre/                 ← capturas de la interfaz (1280×720) tomadas en Chrome headless
+├── scripts/generar-tts.js    ← genera tts_es.txt / tts_en.txt y avisa qué audios faltan
+├── tts_es.txt, tts_en.txt    ← (local, .gitignore) guion "id|texto" de las tarjetas para grabar audios
+├── silk_pre/                 ← (local, .gitignore) capturas de la interfaz y fotos del diagnóstico en el Fire TV
+├── firetv-app/               ← app Android (WebView) para instalar en el Fire TV sin publicar (§16, firetv-app/LEEME.md)
 └── silk/
     ├── index.html            ← shell Silk/TV. Copia adaptada de /index.html
     ├── manifest.json         ← manifiesto propio
@@ -202,6 +205,12 @@ Genérico (no conoce módulos concretos). Expuesto como `export const TV` y como
   luego en el más cercano. Se usa `setTimeout` y no `requestAnimationFrame` porque rAF no corrió de forma fiable en las pruebas.
 - **OK en elementos que no son botón**: `keydown` → `pointerdown` sintético; `keyup` → `pointerup` y, si se
   soltó antes de **450 ms**, `click()`. En `<button>`/`<a>` con `Enter` se deja el clic nativo.
+- **`tabindex="-1"`**: un elemento con ese atributo no es candidato del D-pad aunque sea `<button>` (sirve para
+  controles pensados solo para cursor, como `▲ ▼` de Multimedia).
+- **Modo cursor de Silk** (lo que se encontró en el Fire TV, §12.1): las flechas y OK **no llegan** a la página;
+  Silk mueve su propia flecha y OK hace clic. Para que se vea qué se va a elegir, un `mouseover` sobre un elemento
+  enfocable lo enfoca con `preventScroll` (el recuadro amarillo sigue al cursor sin que la lista "salte").
+  Todo lo interactivo funciona con clic, así que la app es usable en los dos modos.
 - **Atrás**: cierra el modal → `onBack` (en un módulo, vuelve al menú) → **en el menú no sale**: muestra
   `cfg.mensajeMenu` ("Para salir usa el botón Inicio del control", como máximo cada 2.5 s).
   `history.go` + `window.close()` no cierran Silk de forma fiable en Fire TV; el botón Inicio del control sí sale.
@@ -247,9 +256,28 @@ Flujo: modal de temas → `_activarTema` (carga JSON, baraja, relee idiomas de `
 descarga automática (§7.3).
 
 ### 7.2 Multimedia — `silk/modules/media/media-silk.js`
-- **Escenario** (`#med-escenario`): carátula 30vh + título 2.2rem + artista; detrás, barras de frecuencia
-  (28 barras, ~30 fps, gradiente precalculado) solo mientras suena audio. Los videos se montan aquí
-  (`VideoManager.montarEn`). No es enfocable.
+Dos columnas (pedido del usuario: el video quedaba muy chico con la lista abajo):
+
+```
+┌ Inicio · Multimedia ───────────────────────────────┐
+│ [   ▲   ] │                                         │
+│ ▶ mosaico │                                         │
+│ ♫ mosaico │          escenario (video / carátula)    │
+│ ▶ mosaico │                                         │
+│ [   ▼   ] │                                         │
+└───────────┴─────────────────────────────────────────┘
+   ≈ 30 %                     ≈ 70 %
+```
+
+- **Lista** (`#med-col`, 30 % del ancho, 220–360 px): `▲` / `▼` (`.med-pag`) + `#med-cintillo` vertical con scroll
+  propio. Cada mosaico es una fila: miniatura 16:9 (16vh × 9vh) + título de hasta 3 líneas.
+  `▲ ▼` desplazan la lista el 80 % de su alto y se desactivan en los extremos: son para el **cursor de Silk**
+  (no hay rueda). Llevan `tabindex="-1"`, así que el D-pad no pasa por ellos (al mover el foco la lista se
+  desplaza sola).
+- **Escenario** (`#med-escenario`, todo el resto): el video ocupa el máximo con `object-fit: contain`.
+  En la ventana real del Fire TV (960×480 px CSS) el escenario mide ≈ 626×381 px (antes ≈ 900×200 con un
+  video de ≈ 355×200; ahora ≈ 3× más área). Con audio: carátula 34vh + título + artista, centrados; detrás,
+  barras de frecuencia (28 barras, ~30 fps) solo mientras suena. No es enfocable.
 - **Respaldo del visualizador** (riesgo: `createMediaElementSource` + `AnalyserNode` silencia o desincroniza
   el audio en algunos Chromium de TV):
   - Sin analizador (`AudioManager.analyser === null`, visualizador apagado) → barras **simuladas** mientras suena;
@@ -257,8 +285,8 @@ descarga automática (§7.3).
   - Analizador con todo en **cero durante 3 s** mientras `audio.currentTime` avanza → pasa a barras simuladas.
   - `AudioContext` que sigue `suspended` 1.5 s después de reproducir → intenta `resume()`; si no arranca, muestra
     una vez "Si no se oye la música, abre silk/diagnostico.html y responde 'No se oye'".
-- **Cintillo** (`#med-cintillo`, `data-tv-autofocus`): mosaicos `button.med-tile` de 24vh.
-- **OK sobre el elemento cargado** → pausa/reanuda (audio o video); se muestra "⏸ En pausa · OK para seguir".
+- `#med-cintillo` lleva `data-tv-autofocus`: al entrar, el foco va al primer mosaico (o al que suena).
+- **Elegir otra vez el elemento cargado** → pausa/reanuda (audio o video); se muestra "⏸ En pausa · elígelo otra vez para seguir".
   Una pausa de audio se distingue de un "stop" por `currentTime > 0 && !ended`.
 - Al terminar un video se reproduce el siguiente video de la lista.
 - **Eliminado**: tres modos de visualizador (circular, espectrograma), cambio de vista por gesto/clic,
@@ -268,8 +296,12 @@ descarga automática (§7.3).
 Sin pantalla de Ajustes, la descarga es **automática y silenciosa**:
 
 - **Cuándo**: 6 s después de abrir la app, con conexión, tras esperar (hasta 5 s) a que el service worker esté
-  listo. Solo si nunca se completó o si cambió `VERSION` (`'juegos-1'`). Si algún archivo falla, se reintenta en
-  la siguiente apertura. Estado en `localStorage['dotir2-silk-descarga']` (versión, fecha, completa, totales).
+  listo. Solo si nunca se completó o si cambió `VERSION` (hoy `'juegos-2'`). Si algún archivo falla por red o
+  error del servidor, se reintenta en la siguiente apertura. Estado en `localStorage['dotir2-silk-descarga']`
+  (versión, fecha, completa, totales, `noExisten` y ejemplos de URLs con problema, que muestra `diagnostico.html`).
+- **404 / 410** (el archivo no existe en el servidor, p. ej. el audio de una tarjeta nueva aún no grabado) **no
+  impide** marcarla completa: reintentar no lo arregla. Si hubo 404, se vuelve a revisar **una vez al día** por si
+  ya se subió el archivo.
 - **Qué** ("juegos", 582 archivos, ≈ 30 MB): shell Silk, `silk/core/*`, `core/` usado, módulos (vía
   `cache`/`buildCache`), imágenes del menú, `data/media.json` y JSON del memorama, imágenes/íconos/dorsos del
   memorama, los 340 mp3 de nombres y las portadas de música y videos.
@@ -290,10 +322,15 @@ Sin pantalla de Ajustes, la descarga es **automática y silenciosa**:
 
 - Convención: `silk/audio/<es|en>/<id>.mp3`, con el `id` de `data/memorama-*.json` (único entre temas; 170 en total).
 - Guion de grabación: `tts_es.txt` / `tts_en.txt` (UTF-8 sin BOM, LF, una línea `id|texto` por tarjeta, ordenadas por id).
+  Son locales (`.gitignore`): se generan con `node scripts/generar-tts.js --escribir`; sin `--escribir` solo revisa
+  los datos y lista los audios que faltan en `silk/audio/es` y `silk/audio/en`.
   Algunos textos se repiten con id distinto (p. ej. `208` y `407` = "helicóptero").
-- **Estado actual: completos.** `es/` 170/170 y `en/` 170/170; todos corresponden a un id existente y ninguno está vacío.
-  Si se agregan tarjetas nuevas a los JSON, regenerar `tts_*.txt`, grabar sus mp3 con el nuevo id y subir `VERSION`
-  en `descarga.js`.
+- **Estado actual: completos.** Los JSON tienen **196** tarjetas (incluidas Transportes 237–258 y Clima 715–718,
+  agregadas después); `es/` 196/196 y `en/` 196/196, todos con id existente, ninguno vacío y con cabecera mp3 válida.
+  Al cargar los 26 nuevos se subió `VERSION` de la descarga automática a `'juegos-2'` para que los equipos los
+  descarguen en la siguiente apertura.
+- Al agregar tarjetas: regenerar `tts_*.txt`, grabar sus mp3 con el nuevo id. La descarga automática los tomará
+  sola en la revisión diaria; subir `VERSION` en `descarga.js` fuerza la revisión inmediata.
 
 ---
 
@@ -353,19 +390,18 @@ Resultados (sin errores JS):
 No verificado: reproducción real de audio/video en el Fire TV, botón Atrás físico, cursor virtual de Silk,
 cuota real y Wake Lock en el dispositivo → para eso es `diagnostico.html` (§12.1).
 
-### Capturas (`/silk_pre`)
+### Capturas (`silk_pre/`, solo en la copia local; no se publican)
 | Archivo | Pantalla |
 |---|---|
 | `cap-menu.png` | Menú: Memorama y Multimedia |
 | `cap-memorama.png` | Elección de tema con la fila "Nombres en:" |
 | `cap-juego.png` | Partida 6×3 con un par resuelto, una carta volteada y el **foco amarillo** en otra |
 | `cap-acierto.png` | Aviso de par encontrado |
-| `cap-media.png` | Multimedia |
+| `cap-media.png` | Multimedia (960×480, tamaño real del Fire TV): lista vertical a la izquierda, video a la derecha |
+| `cap-media-audio.png` | Multimedia sonando una canción (carátula y título) |
+| `diag 01–03.jpg` | Fotos del diagnóstico en el Fire TV Stick real |
 | `cap-diagnostico.png` | Página de diagnóstico |
 
-![Menú](../silk_pre/cap-menu.png)
-![Temas](../silk_pre/cap-memorama.png)
-![Partida](../silk_pre/cap-juego.png)
 
 ---
 
@@ -393,8 +429,28 @@ Cómo decidir: si las flechas llegan como puntero → Silk está en modo cursor 
 libera → el protector de pantalla puede aparecer durante música larga (Dótir intenta además el video silencioso
 de respaldo; si tampoco basta, es una limitación aceptada).
 
+#### Resultados en el Fire TV Stick real (29-nov-2026, fotos `silk_pre/diag 01–03.jpg`)
+
+| Punto | Resultado | Consecuencia |
+|---|---|---|
+| Navegador | Silk 138.21.1 (Chromium 138), Android 9, modelo AFTSSS | Compatible (≥ 85) |
+| Pantalla | ventana **960×480 px CSS**, pantalla 960×540, `devicePixelRatio` 2 | La barra de Silk ocupa 60 px; diseñar para 960×480 |
+| Teclas | **no llegan**: flechas, OK, ☰, ⏯. **Llegan**: ⏪ ⏩ (como tecla) y Atrás (como `popstate`). 7561 movimientos de puntero | **Silk está en modo cursor**: el D-pad mueve una flecha y OK hace clic. La app debe funcionar con clic (ya lo hace); el foco sigue al cursor; ▲ ▼ para listas. ⏪ ⏩ siguen saltando ±10 s |
+| Audio | `play()` ok, terminó | ✓ |
+| Video | H.264, HEVC y VP9 "probably"; `f.mp4` reproduce | ✓ |
+| Web Audio | contexto `running`, analizador con datos (máx 239), "sí se oye" | Visualizador encendido sin problema |
+| Almacenamiento | cuota 3059 MB, 13.8 MB usados, no persistente; SW registrado y controlando | Espacio de sobra para todo el contenido (≈ 220 MB) |
+| Descarga automática | "incompleta, 601 de 653" | Los 52 fallos eran 404: mp3 de 26 tarjetas nuevas sin grabar (§8). Corregido: un 404 ya no fuerza reintentos en cada apertura |
+| Wake Lock | disponible y concedido (`screen`) | El protector de pantalla no debería aparecer mientras la app está abierta |
+| Funciones | flex `gap`, `inset`, `?.`, `??=`, `AbortSignal.timeout` sí; rAF 25 cuadros/s | ✓ |
+
+**Sobre el modo cursor**: no se pudo cambiar a navegación por teclas desde la página (☰ no llega: lo usa Silk).
+Si se necesitara navegación real con D-pad (sin flecha), la vía es envolver el sitio en una app Android con
+`WebView` (§16), donde las teclas sí llegan a la página y `tv.js` ya las maneja.
+
 ### 12.2 Riesgos y pendientes
-1. **Cursor virtual de Silk (Fire TV)**: validar con §12.1 (sección 3). Si ocurre, alternar con ☰.
+1. **Cursor virtual de Silk (Fire TV)**: **confirmado** en el Stick (§12.1). La app se usa con la flecha de Silk y
+   clic; el D-pad de `tv.js` solo aplica si las teclas llegan (otro navegador o un `WebView`).
 2. **Salir**: Atrás no sale; se sale con el botón Inicio del control.
 3. **Audios**: completos en ambos idiomas, pero su reproducción no se ha escuchado en un Fire TV.
 4. **Acoplamientos**: nombre de caché `dotir2-v4` en `descarga.js` (debe seguir a `sw.js`); la regla "el SW guarda
@@ -436,6 +492,8 @@ de respaldo; si tampoco basta, es una limitación aceptada).
 | 8 | `/silk/` reducido a Memorama y Multimedia (se quitan Comunicador, Temporizador y Libros) |
 | 9 | Atención a `OBSERVACIONES_SILK_FIRETV.md`: `diagnostico.html`; foco de cartas; Atrás en el menú no sale; descargas por grupos con cuota y reversión; respaldo del visualizador (`core/audio.js` gana `DOTIR_SIN_WEBAUDIO`) |
 | 10 | **Sin Ajustes ni PIN**: se elimina `silk/modules/ajustes/`; idioma en el modal de temas; descarga automática (`silk/core/descarga.js`) solo de app + memoramas; visualizador desde `diagnostico.html`; menú de dos mosaicos |
+| 11 | Diagnóstico en el Stick real (§12.1): Silk en **modo cursor**. Multimedia en **dos columnas** (lista vertical a la izquierda con ▲ ▼, video grande a la derecha); el foco sigue al cursor; `tabindex="-1"` excluye controles solo-cursor del D-pad; descarga: 404 no fuerza reintentos y se informan los archivos con problema; `tts_*` regenerados (196) y `tts_*_faltantes.txt` (26) |
+| 12 | `firetv-app/`: app Android (WebView) para instalación lateral con D-pad real, banner e íconos; pausa de medios al ocultarse la página |
 
 ---
 
@@ -446,10 +504,10 @@ de respaldo; si tampoco basta, es una limitación aceptada).
 | §1.1 Foco de cartas casi invisible | ✅ Contorno 6 px por fuera + halo + `scale(1.05)` | §5.2 |
 | §1.2 Huecos de cartas encontradas | ✅ Verificado: 40 movimientos en las 4 direcciones, 0 fallos | §11 |
 | §1.3 Multimedia | Sin cambios (según la observación) | — |
-| §2.1 Cursor virtual | ⏳ Se valida con `diagnostico.html` (sección 3) | §12.1 |
+| §2.1 Cursor virtual | ⚠️ Confirmado en el Stick: flechas y OK no llegan. Se adaptó la app al cursor (foco que sigue al cursor, ▲ ▼ en listas, todo con clic) | §6.3, §12.1 |
 | §2.2 Almacenamiento | ✅ Separado: lo necesario (≈ 30 MB) se descarga solo; música y videos solo al reproducirse. Reversión ante falta de espacio, una escritura por archivo. Espacio y estado visibles en el diagnóstico | §7.3 |
 | §2.3 Visualizador | ✅ Barras simuladas si no hay analizador o da ceros; aviso si el `AudioContext` no arranca; apagado/encendido desde el diagnóstico | §5.1, §7.2 |
-| §2.4 Protector de pantalla | ⏳ Se valida con `diagnostico.html` (sección 8); se conserva Wake Lock + video silencioso | §12.1 |
+| §2.4 Protector de pantalla | ✅ Wake Lock disponible y concedido en el Stick | §12.1 |
 | §2.5 Salir | ✅ Atrás en el menú muestra "Para salir usa el botón Inicio del control" | §6.3 |
 | §2.6 1 GB de RAM | ✅ Precarga acotada y `objectURL` revocados. Videos ya en H.264 Main ≤ 480p con faststart (ffprobe) | §7.1 |
 | §3 Recorte a dos módulos | ✅ | §3 |
@@ -475,15 +533,35 @@ En el Fire TV:
 Silk en Fire TV funciona como navegador: no instala la PWA como app con ícono en la pantalla de inicio
 (el manifiesto se mantiene por si algún día lo hace).
 
-**Si se quiere un ícono propio en la pantalla de inicio del Fire TV**, hace falta una app Android que envuelva
-el sitio (un `WebView` a pantalla completa apuntando a la URL). Opciones:
-- *Instalación lateral* (uso personal): generar el `.apk` e instalarlo con la app "Downloader" o `adb`,
-  habilitando "Apps de origen desconocido" en las opciones de desarrollador del Fire TV.
-- *Amazon Appstore*: publicar el `.apk` como app de Fire TV (requiere cuenta de desarrollador de Amazon y
-  cumplir sus requisitos). Revisar en la documentación de Amazon si hoy acepta envíos de "web apps" alojadas,
-  porque esa vía ha cambiado con el tiempo.
+### 16.1 App Android para instalación lateral — `firetv-app/`
 
-Un `WebView` no es Silk: hay que habilitar JavaScript, DOM storage y reproducción sin gesto
-(`setMediaPlaybackRequiresUserGesture(false)`), y reenviar el botón Atrás de Android a la página (o a
-`TV`/Escape) en lugar de cerrar la actividad. El resto de `/silk/` (control remoto, caché, audios) debería
-funcionar igual, pero habría que volver a probarlo con `diagnostico.html` dentro del `WebView`.
+Para tener ícono en la pantalla de inicio **y navegación real con el D-pad** (en Silk las teclas no llegan,
+§12.1), existe `firetv-app/`: un proyecto Android mínimo (Java, sin dependencias, AGP 8.5.2 / Gradle 8.7,
+`minSdk 22`, `targetSdk 34`, paquete `mx.dotir.tv`) con una sola `Activity` que abre
+`https://carloschee.github.io/dotir2/silk/` en un `WebView` a pantalla completa.
+
+- **No empaqueta el sitio**: lo carga. Lo publicado en GitHub Pages se ve en la app sin reinstalar; el service
+  worker y la descarga automática funcionan igual (con su propia caché, separada de la de Silk).
+- **WebView configurado**: JavaScript, DOM storage, `setMediaPlaybackRequiresUserGesture(false)`,
+  `FLAG_KEEP_SCREEN_ON`, pantalla completa inmersiva, UA con sufijo `DotirTV/1.0`, enlaces a otros sitios ignorados.
+- **Teclas**: el D-pad y ⏯ ⏪ ⏩ pasan a la página (las maneja `silk/core/tv.js`). **Atrás** lo intercepta la
+  `Activity` y ejecuta JS: en el menú de Dótir → `finish()` (sale de la app); en un módulo o modal → envía
+  `Escape` a la página (`tv.js` cierra el modal o vuelve al menú); fuera de Dótir (diagnóstico) → página anterior.
+  **☰ Menú** abre `diagnostico.html`.
+- **Fire TV**: `LEANBACK_LAUNCHER`, `android:banner` 320×180 (`res/drawable-xhdpi/banner.png`), íconos `mipmap-*`
+  generados desde `assets/img/icon-512.png`, `touchscreen` y `leanback` no requeridos.
+- **Pausa al salir**: `silk/index.html` pausa música y video en `visibilitychange → hidden` (botón Inicio).
+- **Compilar e instalar**: pasos completos en `firetv-app/LEEME.md` (Android Studio → *Build APK(s)*;
+  opciones de desarrollador del Fire TV; `adb connect <IP>:5555` + `adb install -r …apk`, o la app *Downloader*).
+- **Firma**: clave de depuración de Android Studio; para actualizar hay que usar la misma (misma PC o respaldo
+  de `%USERPROFILE%\.android\debug.keystore`) y subir `versionCode`.
+- **Pendiente de verificar en el dispositivo**: versión de Chromium del WebView del Fire TV (debe ser ≥ 85) y que
+  las teclas lleguen; ambas cosas se ven abriendo el diagnóstico con ☰ dentro de la app.
+- **Compilado** en la PC de desarrollo por línea de comandos (JDK 17 en `%LOCALAPPDATA%\Programs\jdk-17`, SDK en
+  `%LOCALAPPDATA%\Android\Sdk`, `gradlew.bat assembleDebug`, 41 s): `app-debug.apk` de 139 KB, `mx.dotir.tv` 1.0,
+  minSdk 22 / target 34, `leanback-launchable` con banner, firmado con la clave de depuración
+  (`%USERPROFILE%\.android\debug.keystore`, respaldarla para poder actualizar). Aún no probado en el dispositivo.
+
+### 16.2 Amazon Appstore
+No se publicará. Si algún día se quisiera, el mismo `.apk` (firmado con una clave de publicación) es la base;
+revisar los requisitos vigentes de Amazon para apps de Fire TV.

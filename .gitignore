@@ -18,3 +18,29 @@ assets/audio/originales/*
 assets/audio/tmp/*
 assets/videos/originales/*
 assets/videos/tmp/*
+
+# --- Material de trabajo (no lo usa la app) ---
+# Capturas de pruebas y fotos del diagnóstico en el Fire TV
+silk_pre/
+# Guiones para grabar los audios del memorama (se regeneran desde data/memorama-*.json)
+tts_*.txt
+
+# --- App Android (firetv-app): solo va el código fuente ---
+firetv-app/.gradle/
+firetv-app/.idea/
+firetv-app/build/
+firetv-app/app/build/
+firetv-app/local.properties
+firetv-app/captures/
+firetv-app/.cxx/
+*.iml
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# --- Sistema / editores ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

@@ -74,6 +74,8 @@ function _esNativoActivable(el) {
 
 function _visible(el) {
   if (!el || !el.isConnected || el.disabled) return false;
+  // tabindex="-1" = solo para cursor/toque (p. ej. los ▲ ▼ de la lista de Multimedia)
+  if (el.getAttribute('tabindex') === '-1') return false;
   // offsetWidth ignora transformaciones (una carta girando con scaleX(0) sigue "visible")
   if (!(el.offsetWidth > 0 || el.offsetHeight > 0)) return false;
   // No se mira la opacidad: la animación de entrada de los módulos arranca en
@@ -377,6 +379,18 @@ function init(cfg) {
   document.addEventListener('focusin', e => {
     if (e.target && e.target.getBoundingClientRect) _ultimoRect = e.target.getBoundingClientRect();
   });
+
+  // Modo cursor de Silk (Fire TV): el D-pad mueve una flecha y OK hace clic; las teclas no
+  // llegan a la página (confirmado con diagnostico.html). Para que se vea qué se va a elegir,
+  // el recuadro amarillo sigue al cursor: al pasar sobre un elemento enfocable se enfoca
+  // (sin desplazar nada, para que la lista no "salte" bajo el cursor).
+  document.addEventListener('mouseover', e => {
+    const t = e.target && e.target.closest ? e.target.closest(ENFOCABLES) : null;
+    if (!t || t === document.activeElement || !_visible(t)) return;
+    const ma = _modalActivo();
+    if (ma && !ma.el.contains(t)) return;
+    try { t.focus({ preventScroll: true }); } catch (_) { t.focus(); }
+  }, true);
 
   // Cambios en el DOM (módulos que re-renderizan, modales que abren/cierran,
   // cartas encontradas) -> marcar clicables y verificar que el foco siga en algo útil

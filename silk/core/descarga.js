@@ -20,7 +20,7 @@
 
 // Cambiar al modificar el contenido de "juegos" (p. ej. nuevos temas o audios) para forzar
 // una nueva verificación en los equipos que ya descargaron.
-const VERSION   = 'juegos-1';
+const VERSION   = 'juegos-2';   // 2: audios de las 26 tarjetas nuevas (Transportes 237–258, Clima 715–718)
 const LS_ESTADO = 'dotir2-silk-descarga';
 // Debe coincidir con CACHE de sw.js: el service worker borra cualquier otra caché
 const CACHE_SW  = 'dotir2-v4';
@@ -131,29 +131,37 @@ async function _correr(registry) {
   const urls = await _recopilar(registry);
   const cache = await caches.open(CACHE_SW);
   const nuevos = [];
-  let i = 0, ok = 0, fallos = 0, sinEspacio = false;
+  const errores = [];      // fallos reintentables (red, 5xx, no apareció en caché)
+  const noExisten = [];    // 404/410: el archivo no está en el servidor; reintentar no sirve
+  let i = 0, ok = 0, sinEspacio = false;
+  const corto = u => u.replace(new URL('./', document.baseURI).href, '');
+  const fallo = (u, motivo) => errores.push(corto(u) + (motivo ? ' (' + motivo + ')' : ''));
+  const respuestaMala = (url, r) => {
+    if (r.status === 404 || r.status === 410) noExisten.push(corto(url));
+    else fallo(url, 'HTTP ' + r.status);
+  };
 
   async function trabajador() {
     while (i < urls.length && !sinEspacio) {
-      if (!navigator.onLine) { fallos++; i++; continue; }
       const url = urls[i++];
+      if (!navigator.onLine) { fallo(url, 'sin conexión'); continue; }
       try {
         if (await cache.match(url)) { ok++; continue; }
         nuevos.push(url);
         if (_loGuardaElSW(url)) {
           const r = await fetch(url);
-          if (!r.ok || r.status !== 200) { fallos++; continue; }
+          if (!r.ok || r.status !== 200) { respuestaMala(url, r); continue; }
           await _drenar(r);
           if (await _apareceEnCache(cache, url, 3000)) ok++;
           else if (await _quedaPoco()) sinEspacio = true;
-          else fallos++;
+          else fallo(url, 'el SW no lo guardó');
         } else {
           const r = await fetch(url, { cache: 'no-store' });
           if (r.ok && r.status === 200) { await cache.put(url, r); ok++; }
-          else fallos++;
+          else respuestaMala(url, r);
         }
       } catch (e) {
-        if (_esCuota(e)) sinEspacio = true; else fallos++;
+        if (_esCuota(e)) sinEspacio = true; else fallo(url, e && e.name);
       }
     }
   }
@@ -169,7 +177,12 @@ async function _correr(registry) {
     await new Promise(r => setTimeout(r, 1500));
     await borrar();
   }
-  return { total: urls.length, ok, fallos, sinEspacio, nuevos: nuevos.length };
+  return {
+    total: urls.length, ok, fallos: errores.length, sinEspacio, nuevos: nuevos.length,
+    noExisten: noExisten.length,
+    // primeros casos, para verlos en diagnostico.html
+    ejemplosErrores: errores.slice(0, 8), ejemplosNoExisten: noExisten.slice(0, 8),
+  };
 }
 
 /**
@@ -179,7 +192,10 @@ async function _correr(registry) {
 export function programarDescarga(registry) {
   if (!('caches' in window) || _enCurso) return;
   const est = _leerEstado();
-  if (est && est.version === VERSION && est.completa) return;
+  // Completa: no repetir. Excepción: si faltaban archivos en el servidor (404, p. ej. audios
+  // de tarjetas nuevas aún no grabados), revisar de nuevo una vez al día por si ya se subieron.
+  if (est && est.version === VERSION && est.completa &&
+      !(est.noExisten > 0 && Date.now() - est.fecha > DIA_MS)) return;
   if (est && est.sinEspacio && Date.now() - est.fecha < DIA_MS) return;
 
   setTimeout(async () => {
@@ -191,10 +207,13 @@ export function programarDescarga(registry) {
         await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 5000))]);
       }
       const r = await _correr(registry);
+      // "completa" no exige los 404: un archivo que no existe en el servidor no se
+      // arregla reintentando (se informa en ejemplosNoExisten).
       _guardarEstado({
         version: VERSION, fecha: Date.now(),
         completa: !r.sinEspacio && r.fallos === 0,
-        sinEspacio: r.sinEspacio, total: r.total, ok: r.ok, fallos: r.fallos,
+        sinEspacio: r.sinEspacio, total: r.total, ok: r.ok, fallos: r.fallos, noExisten: r.noExisten,
+        ejemplosErrores: r.ejemplosErrores, ejemplosNoExisten: r.ejemplosNoExisten,
       });
       console.info('[Descarga Silk]', r);
     } catch (e) {

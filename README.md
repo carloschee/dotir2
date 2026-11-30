@@ -104,10 +104,11 @@ Dótir 2 es una Progressive Web App (PWA) instalable en cualquier dispositivo:
 - **Android Chrome** — toca el menú ⋮ → "Instalar app" o "Agregar a pantalla de inicio"
 - **Escritorio** — toca el ícono de instalación en la barra de direcciones del navegador
 - **Fire TV / tabletas Fire (Silk)** — se abre automáticamente la versión ligera en `/silk/`; guárdala en los favoritos de Silk
+- **Fire TV como app** (ícono propio y control remoto con flechas) — instalación lateral de la app de `firetv-app/`; pasos en [`firetv-app/LEEME.md`](firetv-app/LEEME.md)
 
 ### Versión Silk
 
-La carpeta `silk/` (URL `…/dotir2/silk/`) es una versión para Amazon Silk y el control remoto de Fire TV, de uso casual: **solo Memorama y Multimedia**, sin Ajustes ni PIN. Detalle completo de estructura, decisiones, pruebas y publicación en [`silk/DOCUMENTO_TECNICO.md`](silk/DOCUMENTO_TECNICO.md); capturas en [`silk_pre/`](silk_pre/).
+La carpeta `silk/` (URL `…/dotir2/silk/`) es una versión para Amazon Silk y el control remoto de Fire TV, de uso casual: **solo Memorama y Multimedia**, sin Ajustes ni PIN. Detalle completo de estructura, decisiones, pruebas y publicación en [`silk/DOCUMENTO_TECNICO.md`](silk/DOCUMENTO_TECNICO.md).
 
 ```
 silk/
@@ -115,8 +116,8 @@ silk/
 ├── manifest.json                    # Manifiesto propio ("Dótir Fire")
 ├── diagnostico.html                 # Prueba en el Fire TV (teclas, audio, video, almacenamiento…)
 ├── audio/
-│   ├── es/<id>.mp3                  # Nombres de tarjetas en español (ver tts_es.txt)
-│   └── en/<id>.mp3                  # Nombres de tarjetas en inglés  (ver tts_en.txt)
+│   ├── es/<id>.mp3                  # Nombres de tarjetas en español (guion: node scripts/generar-tts.js --escribir)
+│   └── en/<id>.mp3                  # Nombres de tarjetas en inglés
 ├── core/
 │   ├── tv.js                        # Navegación con control remoto (D-pad)
 │   └── descarga.js                  # Descarga automática para usar sin internet

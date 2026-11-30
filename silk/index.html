@@ -759,6 +759,14 @@
       },
     });
 
+    // Al salir con el botón Inicio (o cambiar de app/pestaña) pausar música y video:
+    // en la app de Fire TV el WebView sigue vivo y, si no, el audio seguiría sonando.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'hidden') return;
+      try { if (AudioManager.audio && !AudioManager.audio.paused) AudioManager.audio.pause(); } catch (_) {}
+      try { if (VideoManager.video && !VideoManager.video.paused) VideoManager.video.pause(); } catch (_) {}
+    });
+
     // Sin chip de perfil, indicador de conexión, Ajustes ni botón ⏹ en pantalla:
     // pausar/detener es ⏯ del control.
 

@@ -330,6 +330,8 @@
     var txt = (d.completa ? 'completa' : d.sinEspacio ? 'sin espacio (se deshizo)' : 'incompleta, se reintenta') +
       ' · ' + d.ok + ' de ' + d.total + ' archivos · ' + new Date(d.fecha).toLocaleString() + ' · ' + d.version;
     fila('t-alm', 'descarga automática (app + memoramas)', txt, d.completa ? 'ok' : 'mal');
+    if (d.noExisten) fila('t-alm', 'descarga: no existen en el servidor (404)', d.noExisten + ' · ej.: ' + (d.ejemplosNoExisten || []).join(', '), 'med');
+    if (d.fallos) fila('t-alm', 'descarga: errores (se reintentan)', d.fallos + ' · ej.: ' + (d.ejemplosErrores || []).join(', '), 'mal');
   })();
   try { localStorage.setItem('__diag', '1'); localStorage.removeItem('__diag'); fila('t-alm', 'localStorage', 'sí', 'ok'); }
   catch (e) { fila('t-alm', 'localStorage', 'falló: ' + e.name, 'mal'); }
