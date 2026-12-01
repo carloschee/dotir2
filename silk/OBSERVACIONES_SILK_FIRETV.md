@@ -3,11 +3,34 @@
 > Revisión del `silk/DOCUMENTO_TECNICO.md` (estado al 29-nov-2026) y de las capturas en `/silk_pre`.
 > Contexto: la versión en proceso tendrá **solo Memorama y Multimedia**. Uso **guiado por un adulto** con el control remoto.
 
-## Dispositivo objetivo
+## Dispositivos objetivo (son dos)
 
-- **Fire TV Stick 3ª generación (edición 2021)**: Fire OS 7 (base Android 9), 1 GB de RAM, 8 GB eMMC.
-- **No es Vega OS**: descartar la ruta Vega WebView / React Native.
-- Silk en este dispositivo está basado en Chromium. Hay que confirmar en el equipo que la versión sea **≥ 85** (`?.` y `??=` en `core/`).
+| | Fire TV Stick 3ª gen (2021) | Fire TV Stick HD (2026) |
+|---|---|---|
+| Uso | Dedicado a la niña | Uso común |
+| Sistema | Fire OS 7 (base Android 9), 1 GB RAM, 8 GB eMMC | **Vega OS** (Linux, no Android) |
+| Contenedor | **APK con WebView ya generado** (sideload por adb o Downloader) | Silk, o app **Vega WebView** (React Native para Vega) instalada con cuenta Amazon Developer + Vega CLI |
+| Navegador | Silk (Chromium) | Navegador de Vega (confirmar que sea Silk y su versión de Chromium) |
+
+- **Una sola base**: `/silk/` es la misma PWA para los dos dispositivos y los dos contenedores. Los contenedores solo cargan la URL; no meter lógica de la app en ellos.
+- Confirmar en **ambos** que Chromium sea **≥ 85** (`?.` y `??=` en `core/`).
+- `tv.js` debe aceptar los códigos de tecla de **los dos** sistemas (pueden diferir en Atrás, ☰ y botones de medios).
+- Los APK no corren en Vega. Para el Stick HD solo hay dos opciones: Silk o app Vega.
+
+### Revisión del APK (Stick 2021)
+- `intent-filter` con categoría `LEANBACK_LAUNCHER` y `android:banner` 320×180 (sin eso no aparece en el inicio).
+- La Activity **no se cierra con Atrás**: reenvía la tecla a la página (por ejemplo `evaluateJavascript` que dispare Escape) y deja que `tv.js` decida.
+- WebView: `javaScriptEnabled`, `domStorageEnabled`, `setMediaPlaybackRequiresUserGesture(false)`.
+- `FLAG_KEEP_SCREEN_ON` (evita el protector de pantalla).
+- Pantalla completa inmersiva y foco inicial en el WebView.
+
+### Decisión pendiente: app Vega para el Stick HD
+- Motivo para hacerla: Silk pierde espacio de pantalla por su interfaz.
+- **Primero probar la Fullscreen API en Silk** (§4, punto 11). Si funciona y se mantiene, la app Vega no es necesaria.
+- Si se hace la app Vega:
+  - El ID del paquete no puede empezar con `com.amazon`.
+  - Atrás y las teclas se manejan en React Native y se pasan a la página con `injectJavaScript`.
+  - Riesgo no documentado: no se sabe si la app sigue instalada al desactivar el modo desarrollador o después de una actualización del sistema.
 
 ---
 
@@ -67,15 +90,31 @@ Crear `silk/diagnostico.html`: un solo archivo, sin dependencias, modo oscuro, t
 7. **Almacenamiento**: `navigator.storage.estimate()` (uso y cuota), disponibilidad de Cache API, `localStorage` y si el service worker está registrado y controlando la página.
 8. **Wake Lock**: `'wakeLock' in navigator` e intento de `request('screen')` con el resultado.
 9. **Funciones CSS/JS**: soporte de `gap` en flexbox, `inset`, `backdrop-filter`, `AbortSignal.timeout`, `requestAnimationFrame` (contar cuadros en 1 s).
-10. Botón **"Copiar resultados"** o un bloque de texto final fácil de fotografiar con el celular.
+10. **Pantalla completa** (decide si hace falta la app Vega):
+    - Botón que, al pulsar OK, llama `document.documentElement.requestFullscreen()` (con respaldo `webkitRequestFullscreen`) y reporta éxito o el error.
+    - Medir `innerWidth`/`innerHeight` y `screen.width`/`screen.height` **antes y después**, para cuantificar el espacio que ocupa la interfaz del navegador.
+    - Registrar `fullscreenchange` con marca de tiempo: si Atrás saca de pantalla completa, si la página recibe esa tecla Atrás (keydown o `popstate`) y si la pantalla completa se cae sola con el tiempo, al reproducir video o al aparecer el menú ☰.
+    - Probar volver a pedir pantalla completa con el siguiente OK después de que se cierre.
+    - Reportar `matchMedia('(display-mode: fullscreen)').matches` y `document.fullscreenElement`.
+11. Botón **"Copiar resultados"** o un bloque de texto final fácil de fotografiar con el celular.
+
+**Correr el diagnóstico en tres entornos**: Silk del Stick 2021, APK del Stick 2021 y Silk del Stick HD 2026. Incluir en el encabezado del reporte cuál es cuál (detectar WebView del APK por User-Agent o por un parámetro `?contenedor=apk`).
 
 Con el resultado se confirman o descartan los riesgos de §2.
+
+### Si la pantalla completa funciona en Silk, integrarla a la app
+- El primer OK en el menú de Dótir pide pantalla completa (sin aviso visible).
+- En `fullscreenchange`, si se salió, volver a pedirla en el siguiente OK.
+- Considerar que Atrás puede consumirse al salir de pantalla completa sin llegar a `tv.js`; no debe dejar la navegación en un estado incoherente.
+- Ajustar el layout con `document.fullscreenElement` o `@media (display-mode: fullscreen)`.
+- Recordar al usuario revisar en Silk la opción **"Calibrar tamaño de pantalla"**, que también puede recortar el área útil.
 
 ---
 
 ## 5. Orden sugerido
 
-1. Página de diagnóstico (§4) → probar en el Stick.
+1. Página de diagnóstico (§4) → probar en los tres entornos (Silk 2021, APK 2021, Silk 2026).
+1b. Según el resultado de pantalla completa en el Stick HD: integrarla en la PWA o hacer la app Vega WebView.
 2. Foco de cartas (§1.1).
 3. Recorte a dos módulos y menú nuevo (§3), según la decisión sobre Ajustes y PIN.
 4. División de descargas y cuota (§2.2).
