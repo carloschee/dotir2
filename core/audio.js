@@ -17,7 +17,7 @@ const VideoManager = (() => {
     _video.setAttribute('playsinline', '');
     _video.preload = 'none';
     _video.style.cssText =
-      'position:absolute;inset:0;width:100%;height:100%;' +
+      'position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;' +
       'object-fit:contain;display:none;pointer-events:none;';
   }
 

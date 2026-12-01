@@ -95,12 +95,27 @@ export async function init(container) {
   _cbStop = () => {
     if (!_container) return;
     _detenerAnimacion();
+    // Al cambiar de canción a video, AudioManager.stop() avisa al momento y el evento
+    // 'pause' del <audio> vuelve a avisar DESPUÉS de montar el video. Si aquí se limpiara
+    // el escenario, se taparía el video con "Elige una canción…" y se desmarcaría el mosaico.
+    if (_videoCargado()) return;
     if (_audioEnPausa()) { _marcarCintillo(AudioManager.idx, true); return; }
     _limpiarEscenario();
     _marcarCintillo(-1);
   };
   AudioManager.onPlay(_cbPlay);
   AudioManager.onStop(_cbStop);
+  // Video que no carga (formato, red, caché): avisar en vez de dejar el escenario en negro
+  VideoManager.init();
+  const v = VideoManager.video;
+  if (v && !v._dotirAvisoError) {
+    v._dotirAvisoError = true;
+    v.addEventListener('error', () => {
+      if (!v.getAttribute('src')) return;   // el error de quitar la fuente al detener no cuenta
+      console.warn('[Media-Silk] video no reproducible:', v.error && v.error.code, v.currentSrc);
+      toast('No se pudo reproducir este video', { duracion: 4000 });
+    });
+  }
   VideoManager.onEnded(idx => {
     for (let i = idx + 1; i < _items.length; i++) {
       if (_items[i].tipo === 'video') { _reproducir(i); return; }
@@ -175,7 +190,7 @@ function _renderShell() {
   _container.innerHTML =
     '<style>' +
     /* Dos columnas: lista vertical a la izquierda (≈ 30 %), escenario grande a la derecha */
-    '#med-wrap{display:flex;height:100%;overflow:hidden;padding:2vh 2vw;}' +
+    '#med-wrap{display:flex;flex:1;min-height:0;overflow:hidden;padding:2vh 2vw;}' +
     '#med-col{width:30%;min-width:220px;max-width:360px;flex-shrink:0;display:flex;flex-direction:column;margin-right:2vw;}' +
     /* ▲ ▼: con el cursor de Silk no hay rueda para desplazar la lista */
     '.med-pag{flex-shrink:0;height:7vh;min-height:36px;border:none;border-radius:14px;background:rgba(255,255,255,0.12);color:#fff;font-family:inherit;font-size:1.4rem;font-weight:900;cursor:pointer;}' +
@@ -192,8 +207,9 @@ function _renderShell() {
     '.med-badge{position:absolute;top:4px;right:4px;font-size:.85rem;background:rgba(0,0,0,0.7);border-radius:6px;padding:1px 6px;color:#fff;font-weight:900;}' +
     '.med-tile-titulo{flex:1;min-width:0;color:#fff;font-size:1rem;font-weight:900;line-height:1.15;max-height:3.45em;overflow:hidden;}' +
     /* Escenario: todo el resto de la pantalla; el video ocupa el máximo con object-fit:contain */
-    '#med-escenario{flex:1;min-width:0;height:100%;position:relative;border-radius:20px;overflow:hidden;background:#000;}' +
+    '#med-escenario{flex:1;min-width:0;align-self:stretch;position:relative;border-radius:20px;overflow:hidden;background:#000;}' +
     '#med-canvas{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.55;}' +
+    '#med-escenario video{z-index:2;}' +
     '#med-info{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 3vw;pointer-events:none;text-align:center;}' +
     '#med-portada{width:34vh;height:34vh;border-radius:20px;object-fit:cover;background:rgba(255,255,255,0.08);margin-bottom:3vh;display:none;}' +
     '#med-titulo{color:#fff;font-size:2rem;font-weight:900;line-height:1.15;}' +

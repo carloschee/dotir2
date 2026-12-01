@@ -38,7 +38,10 @@ self.addEventListener('fetch', e => {
         const cached = await cache.match(request);
         if (!cached) {
           const resp = await fetch(request);
-          if (resp.ok) cache.put(request, resp.clone());
+          // Cache.put() no acepta respuestas 206 (Partial Content) — las
+          // peticiones con Range (comunes en el primer fetch de <video>)
+          // solo se cachean cuando llega el archivo completo (200).
+          if (resp.ok && resp.status === 200) cache.put(request, resp.clone());
           return resp;
         }
         const range = request.headers.get('Range');
