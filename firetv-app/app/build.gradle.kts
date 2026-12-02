@@ -10,8 +10,8 @@ android {
         applicationId = "mx.dotir.tv"
         minSdk = 22          // Fire OS 5 en adelante (el Fire TV Stick 3ª gen. usa Fire OS 7 = API 28)
         targetSdk = 34
-        versionCode = 1      // súbelo (2, 3, …) en cada versión nueva que instales encima
-        versionName = "1.0"
+        versionCode = 2      // súbelo (2, 3, …) en cada versión nueva que instales encima
+        versionName = "1.1"
     }
 
     buildTypes {

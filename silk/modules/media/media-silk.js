@@ -125,6 +125,7 @@ export async function init(container) {
 
 export function destroy() {
   _visible = false;
+  _fondoParaVideo(false);
   _detenerAnimacion();
   if (_cbPlay) { AudioManager.offPlay(_cbPlay); _cbPlay = null; }
   if (_cbStop) { AudioManager.offStop(_cbStop); _cbStop = null; }
@@ -141,12 +142,14 @@ export function onEnter() {
 
 export function onLeave() {
   _visible = false;
+  _fondoParaVideo(false);
   _detenerAnimacion();
   VideoManager.ocultar();
 }
 
 export function pause() {
   _visible = false;
+  _fondoParaVideo(false);
   _detenerAnimacion();
   VideoManager.ocultar();
   const acc = document.getElementById('modulo-acciones');
@@ -168,6 +171,8 @@ function _remontarVideo() {
   if (esc && _videoCargado()) {
     VideoManager.montarEn(esc);
     VideoManager.mostrar();
+    esc.classList.add('con-video');
+    _fondoParaVideo(true);
   }
 }
 
@@ -210,6 +215,13 @@ function _renderShell() {
     '#med-escenario{flex:1;min-width:0;align-self:stretch;position:relative;border-radius:20px;overflow:hidden;background:#000;}' +
     '#med-canvas{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.55;}' +
     '#med-escenario video{z-index:2;}' +
+    /* Con video, sin esquinas redondeadas: el WebView del Fire TV solo muestra el video en su
+       capa de hardware si nada lo recorta con forma; recortado se dibuja negro. */
+    '#med-escenario.con-video{border-radius:0;}' +
+    /* App del Fire TV: el video va en una capa DETRÁS de la página; mientras se ve un video,
+       la página no pinta fondo para no taparlo (ver _fondoParaVideo). */
+    'html.dotir-video,html.dotir-video body,html.dotir-video #app{background:transparent !important;}' +
+    'html.dotir-video #app-aurora{display:none !important;}' +
     '#med-info{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 3vw;pointer-events:none;text-align:center;}' +
     '#med-portada{width:34vh;height:34vh;border-radius:20px;object-fit:cover;background:rgba(255,255,255,0.08);margin-bottom:3vh;display:none;}' +
     '#med-titulo{color:#fff;font-size:2rem;font-weight:900;line-height:1.15;}' +
@@ -351,10 +363,20 @@ function _reproducir(idx) {
 
 function _modoAudio(esAudio) {
   const d = esAudio ? '' : 'none';
-  const c = _q('#med-canvas'), i = _q('#med-info');
+  const c = _q('#med-canvas'), i = _q('#med-info'), esc = _q('#med-escenario');
+  if (esc) esc.classList.toggle('con-video', !esAudio);
+  _fondoParaVideo(!esAudio && _visible);
   if (c) c.style.display = d;
   if (i) i.style.display = esAudio ? 'flex' : 'none';
   if (!esAudio) _detenerAnimacion();
+}
+
+// Solo en la app Android (WebView de Amazon, UA "DotirTV/"): ahí el <video> se dibuja en una
+// capa de hardware detrás de la ventana y cualquier fondo de la página lo tapa (se ve negro).
+// En Silk no hace falta y un fondo transparente dejaría ver el blanco del navegador.
+const _ES_APP_TV = /DotirTV\//.test(navigator.userAgent);
+function _fondoParaVideo(on) {
+  if (_ES_APP_TV) document.documentElement.classList.toggle('dotir-video', !!on);
 }
 
 function _actualizarInfo(item) {

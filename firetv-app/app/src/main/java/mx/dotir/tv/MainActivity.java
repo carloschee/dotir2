@@ -3,6 +3,7 @@ package mx.dotir.tv;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -30,7 +31,7 @@ public class MainActivity extends Activity {
 
     private static final String URL_APP  = "https://carloschee.github.io/dotir2/silk/";
     private static final String URL_DIAG = URL_APP + "diagnostico.html";
-    private static final String VERSION  = "1.0";   // mantener igual a versionName de app/build.gradle.kts
+    private static final String VERSION  = "1.1";   // mantener igual a versionName de app/build.gradle.kts
 
     /**
      * Botón Atrás. Devuelve:
@@ -59,8 +60,12 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
                 | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+        // Ni la ventana ni el WebView llevan fondo: el WebView de Amazon dibuja el <video> en
+        // una capa de hardware DETRÁS de la ventana y le abre un hueco a la página; cualquier
+        // fondo opaco aquí tapaba ese hueco y el video se veía negro. El color lo pone la página.
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0F0824"));
+        web.setBackgroundColor(Color.TRANSPARENT);
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         setContentView(web);
